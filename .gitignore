@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage*
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# Local secrets and configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Runtime output and potentially sensitive network data
+logs/
+captures/
+data/raw/
+data/processed/
+reports/generated/
+eve.json*
+conn.log*
+*.pcap
+*.pcapng
+
+# Keep sanitized/synthetic test fixtures, even if named like logs
+!tests/fixtures/
+!tests/fixtures/**
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
