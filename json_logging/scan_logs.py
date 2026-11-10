@@ -6,13 +6,16 @@ def main():
     with open("/var/log/suricata/eve.json", "r") as f:
         for line in f:
             print(line.strip())
-            events.append(line.strip())
+            raw_event = json.loads(line.strip())
+            event 
+            events.append(event)
 
     # Get Zeek JSON logs
     with open("/var/log/zeek/current/conn.log", "r") as f:
         for line in f:
             print(line.strip())
-            events.append(line.strip())
+            raw_event = json.loads(line.strip())
+            events.append(event)
 
     return events
 
