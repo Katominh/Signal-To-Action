@@ -1,6 +1,9 @@
 # Signal To Action
 - TRU Computer Security Project
 
+## VMware Log-in
+- Username: signaltoaction
+- Password: 3260
 
 ## Standards
 - Naming:
