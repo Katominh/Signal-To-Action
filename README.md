@@ -4,6 +4,7 @@
 
 ## Standards
 - Naming:
+    - Branches: <type>/<editor>/<description-with-hyphens>
     - Class: PascalCase
     - Function: camelCase
     - Local/global var: under_score
