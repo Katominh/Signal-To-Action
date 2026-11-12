@@ -59,7 +59,7 @@
     - os
 
 ## Ubuntu VM
-- Suricata
+- Suricata 26.04
     - sudo apt update
     - sudo apt-get install open-vm-tools open-vm-tools-desktop --reinstall
     - sudo add-apt-repository ppa:oisf/suricata-stable 
