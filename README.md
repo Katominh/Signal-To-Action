@@ -3,7 +3,7 @@
 
 ## VMware Log-in
 - Username: signaltoaction
-- Password: 3260
+- Password: signaltoaction3260
 
 ## Standards
 - Naming:
