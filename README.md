@@ -1,9 +1,13 @@
 # Signal To Action
 - TRU Computer Security Project
 
+## VMware Log-in
+- Username: signaltoaction
+- Password: signaltoaction3260
 
 ## Standards
 - Naming:
+    - Branches: type/editor/description-with-hyphens
     - Class: PascalCase
     - Function: camelCase
     - Local/global var: under_score
@@ -12,22 +16,59 @@
 - Libraries
     - json
     - pytest
-    - 
+    - pathlib
+    - datetime
+    - collections
+    - logging
+    - pandas
+    - pytest
 
 - JSON event:
     - E.g.
-        {
-            "time_utc": "2026-11-01T20:00:00Z",
-            "sources": ["suricata", "zeek"],
-            "src_ip": "10.0.0.20",
-            "src_port": 51514,
-            "dst_ip": "198.51.100.25",
-            "dst_port": 443,
-            "protocol": "tcp",
-            "suricata_signature": "Example test alert",
-            "suricata_severity": 2,
-            "zeek_service": "ssl",
-            "zeek_duration_s": 1.2,
-            "zeek_orig_bytes": 600,
-            "zeek_resp_bytes": 3000
-        }   
+        - "time_utc": "2026-11-01T20:00:00Z",
+        - "sources": ["suricata", "zeek"],
+        - "src_ip": "10.0.0.20",
+        - "src_port": 51514,
+        - "dst_ip": "198.51.100.25",
+        - "dst_port": 443,
+        - "protocol": "tcp",
+        - "suricata_signature": "Example test alert",
+        - "suricata_severity": 2,
+        - "zeek_service": "ssl",
+        - "zeek_duration_s": 1.2,
+        - "zeek_orig_bytes": 600,
+        - "zeek_resp_bytes": 3000   
+
+- JSON-Logging Part
+    - json
+    - os
+    - pathlib
+    - datetime
+    - collections
+    - logging
+
+
+- Triage-Alert Part 
+    - json
+    - os
+    - pandas
+
+- Automated-Response Part
+    - json
+    - os 
+    - [ Check for firewall Python libaries like UFW ]
+
+- Pentesting Part
+    - pytest
+    - os
+
+## Ubuntu VM
+- Suricata 26.04
+    - sudo apt update
+    - sudo apt-get install open-vm-tools open-vm-tools-desktop --reinstall
+    - sudo add-apt-repository ppa:oisf/suricata-stable 
+    - sudo apt install suricata -y
+    - sudo suricata -T -c /etc/suricata/suricata.yaml -v
+
+- Zeek
+    - 
