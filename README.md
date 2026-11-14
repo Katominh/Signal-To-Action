@@ -1,9 +1,13 @@
 # Signal To Action
 - TRU Computer Security Project
 
+## VMware Log-in
+- Username: signaltoaction
+- Password: 3260
 
 ## Standards
 - Naming:
+    - Branches: type/editor/description-with-hyphens
     - Class: PascalCase
     - Function: camelCase
     - Local/global var: under_score
