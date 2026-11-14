@@ -1,27 +1,139 @@
 from datetime import datetime, timezone, timedelta
-import json, time
+import json, logging, time
+
+logger = logging.getLogger(__name__)
 
 def main():
-    # Read Suricata & Zeek events from JSON logs
-    suricata_events = [parse_suricata(event) for event in read_json("suricata.json")]
-    zeek_events = [parse_zeek(event) for event in read_json("zeek.json")]
-    
-    # Combine Suricata & Zeek into 1 correlated list of events
-    correlated = correlate_events(suricata_events, zeek_events)
+    pending_suricata = load_pending("suricata")
+    pending_zeek = load_pending("zeek")
 
-    # Store results
-    with open("../correlated_events.jsonl", "w", encoding="utf-8") as output_file:
-        for event in correlated:
-            output_file.write(json.dumps(event) + "\n")
+    while True:
+        # Tail and read Suricata & Zeek events from JSON logs
+        # These are supposed log locations for Suricata and Zeek, haven't been tested yet
+        suricata_raw, suricata_offset = next(read_new_json("/var/log/suricata/eve.json", load_offset("suricata")))
+        zeek_raw, zeek_offset = next(read_new_json("/var/log/zeek/conn.log", load_offset("zeek")))
+
+        # If no event --> wait
+        if not suricata_raw and not zeek_raw:
+            time.sleep(0.5)
+            continue
+
+        # Parse and retain new events
+        pending_suricata.extend(parse_suricata(event) for event in suricata_raw)
+        pending_zeek.extend(parse_zeek(event) for event in zeek_raw)
+
+        # Combine Suricata & Zeek into 1 correlated list of events
+        correlated = correlate_events(pending_suricata, pending_zeek)
+
+        # Store results
+        with open("./correlated_events.jsonl", "a", encoding="utf-8", buffering=1) as f:
+            for event in correlated:
+                f.write(json.dumps(event) + "\n")
+                f.flush()
+
+        # Store new offsets
+        store_offset("suricata", suricata_offset)
+        store_offset("zeek", zeek_offset)
 
 
-def read_json(path):
-    """Read a JSON file and yield each line as a dict."""
-    with open(path, encoding="utf-8") as f:
-        for line in f:
-            if line.strip():
-                yield json.loads(line)
+def store_offset(ids, offset):
+    """Store the last read offset to offsets.txt for a specific ids."""
+    offsets = {}
 
+    # Read existing offsets
+    try:
+        with open("./offsets.txt", "r", encoding="utf-8") as f:
+            for line in f:
+                if line.strip():
+                    line_ids, line_offset = line.strip().split(":")
+                    offsets[line_ids] = int(line_offset)
+    except (FileNotFoundError, ValueError):
+        pass
+
+    # Update specific ids' offset
+    offsets[ids] = offset
+
+    # Write the updated offsets back to file
+    with open("./offsets.txt", "w", encoding="utf-8") as f:
+        for line_ids, line_offset in offsets.items():
+            f.write(f"{line_ids}:{line_offset}\n")
+
+
+def load_offset(ids):
+    """Load the last read offset from offsets.txt."""
+    try:
+        with open("./offsets.txt", "r", encoding="utf-8") as f:
+            for line in f:
+                if line.strip():
+                    line_ids, line_offset = line.strip().split(":")
+                    if line_ids == ids:
+                        return int(line_offset)
+    except (FileNotFoundError, ValueError):
+        return 0
+    return 0
+
+
+def store_pending(ids, events):
+    """Store the pending events for a specific ids."""
+    with open(f"./pending_{ids}.jsonl", "w", encoding="utf-8") as f:
+        for event in events:
+            f.write(json.dumps(event) + "\n")
+
+
+def load_pending(ids):
+    """Load the pending events for a specific ids."""
+    try:
+        with open(f"./pending_{ids}.jsonl", "r", encoding="utf-8") as f:
+            events = []
+            for line_number, line in enumerate(f, start=1):
+                if not line.strip():
+                    continue
+                try:
+                    events.append(json.loads(line))
+                except json.JSONDecodeError as error:
+                    logger.warning(
+                        "Skipping malformed pending JSON in %s at line %d: %s",
+                        f.name,
+                        line_number,
+                        error.msg,
+                    )
+            return events
+    except FileNotFoundError:
+        return []
+
+
+def read_new_json(path, offset):
+    """Read a JSON file from a specific byte offset and yield each line as a dict."""
+    events = []
+    new_offset = offset
+
+    try:
+        with open(path, encoding="utf-8") as f:
+            f.seek(offset)
+
+            while True:
+                line_start = f.tell()
+                line = f.readline()
+
+                if not line:
+                    break
+
+                if not line.endswith("\n"):
+                    f.seek(line_start)
+                    break
+
+                if line.strip():
+                    try:
+                        events.append(json.loads(line))
+                    except json.JSONDecodeError as error:
+                        logger.warning("Skipping malformed JSON in %s at byte offset %d: %s", path, line_start, error.msg)
+                new_offset = f.tell()
+
+    except FileNotFoundError:
+        yield [], offset
+        return
+
+    yield events, new_offset
 
 def parse_suricata(raw_event):
     """Extract relevant fields from a Suricata event."""
@@ -71,6 +183,7 @@ def correlate_keys(event):
         event["dst_port"]
     )
 
+
 def reverse_correlate_keys(event):
     """Same as correlate_keys, but with source and destination swapped."""
     return (
@@ -81,10 +194,23 @@ def reverse_correlate_keys(event):
         event["src_port"]
     )
 
+
 def correlate_events(suricata_events, zeek_events, window_s=5):
-    """Correlate Suricata and Zeek events based on protocol, IPs, ports, and time window."""
+    """Correlate pending events and remove alerts after they are emitted."""
     zeek_key_event = {}
     correlated = []
+    matched_alert_ids = set()
+
+    # Remove old Zeek events >5 minutes from latest one
+    current = datetime.now(timezone.utc)
+    buffer_time = timedelta(seconds=300) # 5 minutes buffer
+    remainings = []
+    for event in zeek_events:
+        duration = event.get("zeek_duration_s") or 0
+        event_time = convert_time(event["time_utc"])
+        if current - event_time <= buffer_time + timedelta(seconds=duration):
+            remainings.append(event)
+    zeek_events[:] = remainings
 
     # Group Zeek events by their correlation keys
     for event in zeek_events:
@@ -94,13 +220,11 @@ def correlate_events(suricata_events, zeek_events, window_s=5):
     # Correlate Suricata alerts with Zeek events
     for alert in suricata_events:
         candidates = zeek_key_event.get(correlate_keys(alert), [])
-        reverse_candidates = zeek_key_event.get(reverse_correlate_keys(alert), [])
-        candidates.extend(reverse_candidates)
-        alert_time = datetime.fromisoformat(alert["time_utc"].replace("Z", "+00:00"))
+        alert_time = convert_time(alert["time_utc"])
 
         match = None
         for connection in candidates:
-            start_time = datetime.fromisoformat(connection["time_utc"].replace("Z", "+00:00"))
+            start_time = convert_time(connection["time_utc"])
             duration = connection.get("zeek_duration_s") or 0
             end_time = start_time + timedelta(seconds=duration + window_s)
 
@@ -110,6 +234,7 @@ def correlate_events(suricata_events, zeek_events, window_s=5):
 
         # If match found --> Combine Suricata & Zeek into 1
         if match:
+            matched_alert_ids.add(id(alert))
             correlated.append({
                 "time_utc": alert["time_utc"],
                 "sources": ["suricata", "zeek"],
@@ -125,8 +250,31 @@ def correlate_events(suricata_events, zeek_events, window_s=5):
                 "zeek_orig_bytes": match.get("zeek_orig_bytes"),
                 "zeek_resp_bytes": match.get("zeek_resp_bytes"),
             })
-    
+
+    # Remove matched Suricata alerts from the pending list
+    remainings = []
+    for alert in suricata_events:
+        if id(alert) not in matched_alert_ids:
+            remainings.append(alert)
+    suricata_events[:] = remainings
+
+    # Remove old Suricata alerts >5 minutes from latest one
+    remainings = []
+    for alert in suricata_events:
+        alert_time = convert_time(alert["time_utc"])
+        if current - alert_time <= buffer_time:
+            remainings.append(alert)
+    suricata_events[:] = remainings
+
+    # Store the updated pending events back to their respective files
+    store_pending("suricata", suricata_events)
+    store_pending("zeek", zeek_events)
     return correlated
+
+
+def convert_time(iso_time):
+    """Convert ISO 8601 time string to a datetime object."""
+    return datetime.fromisoformat(iso_time.replace("Z", "+00:00"))
 
 if __name__ == "__main__":
     main()
