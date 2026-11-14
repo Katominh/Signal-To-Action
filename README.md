@@ -3,7 +3,7 @@
 
 ## VMware Log-in
 - Username: signaltoaction
-- Password: 3260
+- Password: signaltoaction3260
 
 ## Standards
 - Naming:
@@ -61,3 +61,14 @@
 - Pentesting Part
     - pytest
     - os
+
+## Ubuntu VM
+- Suricata 26.04
+    - sudo apt update
+    - sudo apt-get install open-vm-tools open-vm-tools-desktop --reinstall
+    - sudo add-apt-repository ppa:oisf/suricata-stable 
+    - sudo apt install suricata -y
+    - sudo suricata -T -c /etc/suricata/suricata.yaml -v
+
+- Zeek
+    - 
