@@ -29,7 +29,6 @@ def main():
         # Parse and retain new events
         pending_suricata.extend(parse_suricata(event) for event in suricata_raw)
         pending_zeek.extend(parse_zeek(event) for event in zeek_raw)
-        # Combine Suricata & Zeek into 1 correlated list of events
         correlated = correlate_events(pending_suricata, pending_zeek)
 
         # Store results
