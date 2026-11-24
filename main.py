@@ -1,4 +1,4 @@
-import json_logging.Test as scl
+import json_logging.scan_logs as scl
 
 def main():
     scl.main()
