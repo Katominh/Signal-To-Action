@@ -10,8 +10,8 @@ OFFSET_F = "./offsets.txt"
 
 def store_offset(ids, offset):
     """Store the last read offset in offsets.txt for a specific log id."""
-    offsets = {}
     global OFFSET_F
+    offsets = {}
 
     try:
         with open(OFFSET_F, "r", encoding="utf-8") as file:
@@ -31,6 +31,8 @@ def store_offset(ids, offset):
 
 def load_offset(ids):
     """Load the last read offset from offsets.txt."""
+    global OFFSET_F
+
     try:
         with open(OFFSET_F, "r", encoding="utf-8") as file:
             for line in file:
@@ -43,17 +45,17 @@ def load_offset(ids):
     return 0
 
 
-def store_pending(ids, events):
+def store_pending(source, events):
     """Store pending events for a specific log id."""
-    with open(f"./pending_{ids}.jsonl", "w", encoding="utf-8") as file:
+    with open(f"./pending_{source}.jsonl", "w", encoding="utf-8") as file:
         for event in events:
             file.write(json.dumps(event) + "\n")
 
 
-def load_pending(ids):
+def load_pending(source):
     """Load pending events for a specific log id."""
     try:
-        with open(f"./pending_{ids}.jsonl", "r", encoding="utf-8") as file:
+        with open(f"./pending_{source}.jsonl", "r", encoding="utf-8") as file:
             events = []
             for line_number, line in enumerate(file, start=1):
                 if not line.strip():
@@ -80,6 +82,47 @@ def read_new_json(path, offset):
             file.seek(offset)
 
             while True:
+                line_start = file.tell() # Starting point
+                line = file.readline()
+
+                if not line:
+                    break
+
+                if not line.endswith("\n"):
+                    file.seek(line_start) # Go back to starting point
+                    break
+
+                # Successful
+                if line.strip():
+                    try:
+                        events.append(json.loads(line))
+                    except json.JSONDecodeError as error:
+                        logger.warning(
+                            "Skipping malformed JSON in %s at byte offset %d: %s",
+                            path, line_start, error.msg
+                        )
+
+                new_offset = file.tell()
+
+    # Failsafe
+    except FileNotFoundError:
+        yield [], offset
+        return
+
+    # Results
+    yield events, new_offset
+
+
+def read_new_txt(path, offset):
+    """Read complete lines from auth.log and  beginning at a byte offset."""
+    lines = []
+    new_offset = offset
+
+    try:
+        with open(path, encoding="utf-8") as file:
+            file.seek(offset)
+
+            while True:
                 line_start = file.tell()
                 line = file.readline()
 
@@ -90,24 +133,16 @@ def read_new_json(path, offset):
                     file.seek(line_start)
                     break
 
-                if line.strip():
-                    try:
-                        events.append(json.loads(line))
-                    except json.JSONDecodeError as error:
-                        logger.warning(
-                            "Skipping malformed JSON in %s at byte offset %d: %s",
-                            path,
-                            line_start,
-                            error.msg,
-                        )
+                lines.append(line.rstrip("\n"))
                 new_offset = file.tell()
+    
     except FileNotFoundError:
         yield [], offset
         return
 
-    yield events, new_offset
+    yield lines, new_offset
 
 
 def convert_time(iso_time):
-    """Convert an ISO 8601 time string to a datetime object."""
+    """Convert an ISO 8601 time str to a datetime object."""
     return datetime.fromisoformat(iso_time.replace("Z", "+00:00"))

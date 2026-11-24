@@ -4,6 +4,16 @@ from datetime import datetime, timedelta, timezone
 from .helper_functions import convert_time, store_pending
 
 
+# def parse_auth(raw_event):
+#     """Extract relevant fields from an auth event."""
+#     return {
+#         "time_utc": raw_event.get("time"),
+#         "source": "auth",
+#         "user": raw_event.get("user"),
+#         "src_ip": raw_event.get("src_ip"),
+#         "action": raw_event.get("action"),
+#     }
+
 def parse_suricata(raw_event):
     """Extract relevant fields from a Suricata event."""
     alert = raw_event.get("alert", {})
@@ -22,9 +32,7 @@ def parse_suricata(raw_event):
 
 def parse_zeek(raw_event):
     """Extract relevant fields from a Zeek event."""
-    time_utc = datetime.fromtimestamp(
-        float(raw_event["ts"]), tz=timezone.utc
-    ).isoformat().replace("+00:00", "Z")
+    time_utc = datetime.fromtimestamp(float(raw_event["ts"]), tz=timezone.utc).isoformat().replace("+00:00", "Z")
 
     return {
         "time_utc": time_utc,
@@ -131,7 +139,7 @@ def correlate_events(suricata_events, zeek_events, window_s=5):
         if current - alert_time <= buffer_time:
             remainings.append(alert)
     suricata_events[:] = remainings
-    
+
     store_pending("suricata", suricata_events)
     store_pending("zeek", zeek_events)
     return correlated
