@@ -4,16 +4,6 @@ from datetime import datetime, timedelta, timezone
 from .helper_functions import convert_time, store_pending
 
 
-# def parse_auth(raw_event):
-#     """Extract relevant fields from an auth event."""
-#     return {
-#         "time_utc": raw_event.get("time"),
-#         "source": "auth",
-#         "user": raw_event.get("user"),
-#         "src_ip": raw_event.get("src_ip"),
-#         "action": raw_event.get("action"),
-#     }
-
 def parse_suricata(raw_event):
     """Extract relevant fields from a Suricata event."""
     alert = raw_event.get("alert", {})

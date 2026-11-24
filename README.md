@@ -46,6 +46,9 @@
     - datetime
     - collections
     - logging
+    - `json_logging/scan_logs.py` writes correlated Suricata/Zeek events to `correlated_events.jsonl`.
+    - Auth and Linux audit (`/var/log/audit/audit.log`) records are normalized into the separate `native_events.jsonl` stream.
+    - `triage_alert.template.load_triage_streams(json_stream_path, native_stream_path)` loads both streams separately.
 
 
 - Triage-Alert Part 

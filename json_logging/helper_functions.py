@@ -8,6 +8,16 @@ logger = logging.getLogger(__name__)
 OFFSET_F = "./offsets.txt"
 
 
+
+def save_output(path, events):
+    """Output an&d append events to a JSONL file, one event per line."""
+    with open(path, "a", encoding="utf-8", buffering=1) as file:
+        for event in events:
+            file.write(json.dumps(event) + "\n")
+            file.flush()
+
+
+
 def store_offset(ids, offset):
     """Store the last read offset in offsets.txt for a specific log id."""
     global OFFSET_F
