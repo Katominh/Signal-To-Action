@@ -20,7 +20,6 @@ def main():
     """Continuously read, correlate, and persist Suricata and Zeek events."""
     pending_suricata = load_pending("suricata")
     pending_zeek = load_pending("zeek")
-    pending_native = load_pending("native")
     
     while True:
         # Tail Suricata & Zeek events from JSON logs
@@ -40,6 +39,7 @@ def main():
         # Parse and retain new events
         pending_suricata.extend(parse_suricata(event) for event in suricata_raw)
         pending_zeek.extend(parse_zeek(event) for event in zeek_raw)
+        pending_native = []
         for line in auth_raw:
             event = parse_auth_line(line)
             if event is not None:
@@ -49,7 +49,7 @@ def main():
             if event is not None:
                 pending_native.append(event)
 
-        correlated = correlate_events(pending_suricata, pending_zeek)
+        correlated = correlate_events(pending_suricata, pending_zeek, pending_native)
 
         # Keep network JSON events & native records
         save_output(JSON_EVENT_STREAM, correlated)
