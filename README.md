@@ -39,6 +39,22 @@
         - "zeek_orig_bytes": 600,
         - "zeek_resp_bytes": 3000   
 
+- Native event:
+    - E.g.
+        - "time_utc": "2026-11-01T20:00:00Z",
+        - "source": "audit",
+        - "host": None,
+        - "process": "/bin/bash",
+        - "pid": 4321,
+        - "user": None,
+        - "source_ip": None,
+        - "action": "audit_event",
+        - "result": "success",
+        - "record_type": "SYSCALL",
+        - "audit_id": audit_message.group("serial"),
+        - "details": {'type': 'SYSCALL', 'msg': 'audit(1700000002.789:458):', 'pid': '4321', 'uid': '1000', 'exe': '/bin/bash', 'syscall': '59', 'comm': 'bash', 'success': 'yes'},
+        - "line": "type=SYSCALL msg=audit(1700000002.789:458): pid=4321 uid=1000 exe="/bin/bash" syscall=59 comm="bash" success=yes"
+
 - JSON-Logging Part
     - json
     - os
