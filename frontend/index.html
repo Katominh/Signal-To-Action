@@ -2,12 +2,159 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>frontend</title>
+    <title>Signal to Action</title>
+    <link rel="icon" type="image/png" href="/favicon.png" />
   </head>
   <body>
-    <div id="app"></div>
+     <svg class="hidden" aria-hidden="true">
+      <!-- Icon definitions from figma -->
+      <defs>
+        <symbol id="icon-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.6 2.8 8 7 10 4.2-2 7-5.4 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></symbol>
+        <symbol id="icon-activity" viewBox="0 0 24 24"><path d="M3 12h4l2.2-6 4.2 12 2.3-6H21"/></symbol>
+        <symbol id="icon-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+        <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+        <symbol id="icon-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+        <symbol id="icon-map" viewBox="0 0 24 24"><path d="m9 18-6 3V6l6-3 6 3 6-3v15l-6 3-6-3Z"/><path d="M9 3v15M15 6v15"/></symbol>
+        <symbol id="icon-device" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="12" rx="2"/><path d="M8 21h8M12 15v6"/></symbol>
+        <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M5 12h14M14 7l5 5-5 5"/></symbol>
+        <symbol id="icon-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+        <symbol id="icon-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+      </defs>
+    </svg>
+
+    <main class="min-h-screen bg-[#f4f6f8] text-[#17231d]">
+      <!-- Header  -->
+      <header class="sticky top-0 z-20 border-b border-[#dfe4e1] bg-white/95 backdrop-blur">
+        <div class="mx-auto flex h-[72px] max-w-[1600px] items-center justify-between px-5 sm:px-8">
+          <div class="flex items-center gap-3">
+            <div class="grid size-9 place-items-center rounded-xl bg-[#173f2c] text-white shadow-sm">
+              <svg class="size-5"><use href="#icon-shield"/></svg>
+            </div>
+            <div>
+              <h1 class="text-[17px] font-semibold tracking-[-0.02em]">Signal to Action</h1>
+              <p class="text-[11px] font-medium uppercase tracking-[0.16em] text-[#7a8780]">Decision Center</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 sm:gap-3">
+            <div class="hidden items-center gap-2 rounded-full border border-[#dce6df] bg-[#f4faf6] px-3 py-1.5 text-xs font-medium text-[#357251] sm:flex">
+              <span class="size-1.5 rounded-full bg-[#47a66f] shadow-[0_0_0_3px_#dcefe3]"></span>
+              Online
+            </div>
+            <!-- Block button -->
+            <button class="flex items-center gap-2 rounded-full border border-[#dfe4e1] bg-white p-1 pr-2 transition hover:border-[#b9c7bf]" aria-label="Open profile menu">
+              <span class="grid size-7 place-items-center rounded-full bg-[#dce9e1] text-[10px] font-bold text-[#27563e]">JM</span>
+              <span class="hidden text-xs font-medium sm:block"> </span>
+              <svg class="size-3 rotate-90 fill-none stroke-current stroke-[1.8]"><use href="#icon-chevron"/></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Left and right panels of Live Activity and Review -->
+      <div class="mx-auto grid min-h-[calc(100vh-72px)] max-w-[1600px] grid-rows-[400px_minmax(300px,1fr)] gap-4 p-4 sm:p-6 lg:p-7">
+        <section class="grid min-h-0 gap-4 lg:grid-cols-[minmax(340px,0.82fr)_minmax(520px,1.18fr)]">
+          <article class="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-[#dfe4e1] bg-white shadow-[0_2px_14px_rgba(24,47,35,0.04)]">
+
+            <div class="border-b border-[#e7ebe8] px-5 pb-4 pt-5">
+              <div class="mb-4 flex items-start justify-between">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <svg class="size-[18px] fill-none stroke-[#347353] stroke-[1.8]"><use href="#icon-activity"/></svg>
+                    <h2 class="font-semibold tracking-[-0.01em]">Live activity</h2>
+                  </div>
+                  <p class="mt-1 text-xs text-[#7b8781]">Event alerts </p>
+                </div>
+                <span class="rounded-full bg-[#edf6f0] px-2.5 py-1 text-[11px] font-semibold text-[#347353]">4 new</span>
+              </div>
+              <label class="flex items-center gap-2 rounded-xl border border-[#e1e6e3] bg-[#f8f9f8] px-3 py-2.5 text-[#849089] focus-within:border-[#83ab94] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#dcebe2]">
+                <svg class="size-4 fill-none stroke-current stroke-[1.8]"><use href="#icon-search"/></svg>
+                <input id="activity-search" class="w-full bg-transparent text-xs text-[#25362d] outline-none placeholder:text-[#98a19c]" placeholder="Filter activity logs…" />
+              </label>
+            </div>
+            
+            <!-- Activity logs using buttons should this be changed? -->
+            <div class="min-h-0 flex-1 overflow-y-auto p-2">
+              <!-- Activity logs will be dynamically inserted here -->
+              <!-- It is filled with dummy data right now -->
+              <button data-activity-row class="group flex w-full gap-3 rounded-xl bg-[#f1f6f3] px-3 py-3.5 text-left transition hover:bg-[#f6f8f7]">
+                <span class="mt-1.5 size-2 shrink-0 rounded-full bg-[#f94c10]"></span>
+                <span class="min-w-0 flex-1"><span class="mb-1 flex items-center justify-between gap-2"><span class="truncate text-[13px] font-semibold text-[#26372e]">New SSH access request</span><span class="shrink-0 font-mono text-[10px] text-[#929b96]">14:32:18</span></span><span class="block text-xs leading-5 text-[#748078]">Source IP:</span></span>
+                <svg class="mt-2 size-3.5 shrink-0 fill-none stroke-[#b4bcb7] stroke-[1.8] transition group-hover:translate-x-0.5 group-hover:stroke-[#5f7267]"><use href="#icon-chevron"/></svg>
+              </button>
+              <button data-activity-row class="group flex w-full gap-3 rounded-xl px-3 py-3.5 text-left transition hover:bg-[#f6f8f7]">
+                <span class="mt-1.5 size-2 shrink-0 rounded-full bg-[#c70039]"></span>
+                <span class="min-w-0 flex-1"><span class="mb-1 flex items-center justify-between gap-2"><span class="truncate text-[13px] font-semibold text-[#26372e]">Unusual location detected</span><span class="shrink-0 font-mono text-[10px] text-[#929b96]">14:17:51</span></span><span class="block text-xs leading-5 text-[#748078]">Source IP: Sign-in attempt from "other location"</span></span>
+                <svg class="mt-2 size-3.5 shrink-0 fill-none stroke-[#b4bcb7] stroke-[1.8] transition group-hover:translate-x-0.5 group-hover:stroke-[#5f7267]"><use href="#icon-chevron"/></svg>
+              </button>
+              <button data-activity-row class="group flex w-full gap-3 rounded-xl px-3 py-3.5 text-left transition hover:bg-[#f6f8f7]">
+                <span class="mt-1.5 size-2 shrink-0 rounded-full bg-[#f8de22]"></span>
+                <span class="min-w-0 flex-1"><span class="mb-1 flex items-center justify-between gap-2"><span class="truncate text-[13px] font-semibold text-[#26372e]">Failed SSH attempt</span><span class="shrink-0 font-mono text-[10px] text-[#929b96]">14:05:23</span></span><span class="block text-xs leading-5 text-[#748078]">Source IP:</span></span>
+                <svg class="mt-2 size-3.5 shrink-0 fill-none stroke-[#b4bcb7] stroke-[1.8] transition group-hover:translate-x-0.5 group-hover:stroke-[#5f7267]"><use href="#icon-chevron"/></svg>
+              </button>
+              <button data-activity-row class="group flex w-full gap-3 rounded-xl px-3 py-3.5 text-left transition hover:bg-[#f6f8f7]">
+                <span class="mt-1.5 size-2 shrink-0 rounded-full bg-[#f94c10]"></span>
+                <span class="min-w-0 flex-1"><span class="mb-1 flex items-center justify-between gap-2"><span class="truncate text-[13px] font-semibold text-[#26372e]">Repeated SSH attempts</span><span class="shrink-0 font-mono text-[10px] text-[#929b96]">13:48:09</span></span><span class="block text-xs leading-5 text-[#748078]">Source IP:&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></span>
+                <svg class="mt-2 size-3.5 shrink-0 fill-none stroke-[#b4bcb7] stroke-[1.8] transition group-hover:translate-x-0.5 group-hover:stroke-[#5f7267]"><use href="#icon-chevron"/></svg>
+              </button>
+              <!-- Empty state for search bar -->
+              <p id="activity-empty" class="py-12 text-center text-xs text-[#89948e]" hidden>No activity matches your search.</p>
+            </div>
+          </article>
+
+          <article class="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-[#dfe4e1] bg-white shadow-[0_2px_14px_rgba(24,47,35,0.04)]">
+            <div class="flex items-center justify-between border-b border-[#e7ebe8] px-5 py-4 sm:px-6">
+              <div class="flex items-center gap-2"><span class="rounded-md bg-[#fff3dc] px-2 py-1 text-[10px] font-bold uppercase tracking-[0.11em] text-[#9b651f]">Review</span><span class="font-mono text-[10px] text-[#98a19c]">REQ-8A93C</span></div>
+              <span class="flex items-center gap-1.5 text-xs text-[#7b8781]"><svg class="size-3.5 fill-none stroke-current stroke-[1.8]"><use href="#icon-clock"/></svg>2 min ago</span>
+            </div>
+            <!-- Right panel for activity details -->
+            <div class="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
+              <h2 class="text-xl font-semibold tracking-[-0.025em] text-[#1b2b23]">New SSH access request</h2>
+              <p class="mt-1.5 max-w-2xl text-sm leading-6 text-[#718078]">Source IP:&nbsp;&nbsp;&nbsp;&nbsp;</p>
+              <div class="mt-5 flex items-center gap-3 rounded-xl border border-[#e1e6e3] bg-[#fafbfa] p-3.5">
+                <div class="grid size-10 shrink-0 place-items-center rounded-full bg-[#e3e9f4] text-xs font-bold text-[#4b6085]">JD</div>
+                <div class="min-w-0 flex-1"><p class="text-sm font-semibold">Jane Doe</p><p class="truncate pt-1 text-xs text-[#758179]">janedoe@gmail.com</p></div>
+                <span class="hidden rounded-full border border-[#e0e5e2] bg-white px-2.5 py-1 text-[10px] font-medium text-[#6d7a72] sm:block">Reviewer</span>
+              </div>
+              <dl class="mt-5 grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2">
+                <div class="flex gap-3"><span class="detail-icon"><svg><use href="#icon-shield"/></svg></span><div><dt>STATUS</dt><dd>Analyst Reviewed</dd></div></div>
+                <div class="flex gap-3"><span class="detail-icon"><svg><use href="#icon-clock"/></svg></span><div><dt>TIME STAMP</dt><dd>15:30</dd></div></div>
+                <div class="flex gap-3"><span class="detail-icon"><svg><use href="#icon-map"/></svg></span><div><dt>LOCATION</dt><dd>"Some location"</dd></div></div>
+                <div class="flex gap-3"><span class="detail-icon"><svg><use href="#icon-device"/></svg></span><div><dt>DEVICE</dt><dd>Chrome on macOS</dd></div></div>
+              </dl>
+              <div class="mt-5 rounded-xl border border-[#f0dfbf] bg-[#fffaf0] px-4 py-3"><p class="text-xs font-semibold text-[#76511f]">Policy note</p><p class="mt-1 text-xs leading-5 text-[#8b6b3f]">External editors can export files. Confirm the requested access is appropriate before accepting.</p></div>
+            </div>
+            <div class="grid grid-cols-2 gap-3 border-t border-[#e7ebe8] bg-[#fbfcfb] p-4 sm:px-6">
+
+              <button id="btnblocked" class="decision-block"><svg class="size-4"><use href="#icon-x"/></svg>Block</button>
+              <button id="btnaccepted" class="decision-accept"><svg class="size-4"><use href="#icon-check"/></svg> Accept</button>
+            </div>
+          </article>
+        </section>
+
+        <section class="min-h-0 overflow-hidden rounded-2xl border border-[#dfe4e1] bg-white shadow-[0_2px_14px_rgba(24,47,35,0.04)]">
+          <div class="flex items-center justify-between border-b border-[#e7ebe8] px-5 py-4 sm:px-6">
+            <div><div class="flex items-center gap-2"><svg class="size-[17px] fill-none stroke-[#347353] stroke-[1.8]"><use href="#icon-shield"/></svg><h2 class="text-sm font-semibold">Audit log</h2></div><p class="mt-0.5 text-[11px] text-[#849089]">Immutable record of security decisions and system events</p></div>
+            <button class="flex items-center gap-1.5 text-xs font-semibold text-[#347353] transition hover:text-[#1f5037]">View full history <svg class="size-3.5 fill-none stroke-current stroke-[1.8]"><use href="#icon-arrow"/></svg></button>
+          </div>
+          <div class="h-[calc(100%-69px)] overflow-auto pb-[178px]">
+            <table class="w-full min-w-[720px] border-collapse text-left">
+              <thead class="sticky top-0 bg-[#f8faf9] text-[10px] font-semibold uppercase tracking-[0.1em] text-[#8a958f]"><tr><th class="px-6 py-3">Time</th><th class="px-4 py-3">Actor</th><th class="px-4 py-3">Activity</th><th class="px-4 py-3">Target</th><th class="px-6 py-3 text-right">Status</th></tr></thead>
+              
+              <!-- Audit log entries will be dynamically inserted here -->
+              <!-- It is filled with dummy data right now -->
+              <tbody id="audit-body" class="divide-y divide-[#edf0ee]">
+                <tr class="audit-row"><td>Today · 14:28:05</td><td>System</td><td>Completed policy evaluation</td><td>req_8A92F</td><td><span>Passed</span></td></tr>
+                <tr class="audit-row blocked"><td>Today · 14:17:53</td><td>Elena Ruiz</td><td>Blocked sign-in attempt</td><td>user_1058</td><td><span>Blocked</span></td></tr>
+                <tr class="audit-row"><td>Today · 14:05:24</td><td>System</td><td>Renewed active session</td><td>session_47D</td><td><span>Complete</span></td></tr>
+                <tr class="audit-row"><td>Today · 13:48:11</td><td>Jordan Lee</td><td>Updated workspace permission</td><td>Finance / Q4</td><td><span>Complete</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
+   
