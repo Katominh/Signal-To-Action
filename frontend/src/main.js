@@ -1,60 +1,44 @@
 import './style.css'
-import heroImg from './assets/hero.png'
-import javascriptLogo from './assets/javascript.svg'
-import viteLogo from './assets/vite.svg'
-import { setupCounter } from './counter.js'
 
-document.querySelector('#app').innerHTML = `
-<section id="center">
-  <div class="hero">
-    <img src="${heroImg}" class="base" width="170" height="179">
-    <img src="${javascriptLogo}" class="framework" alt="JavaScript logo"/>
-    <img src="${viteLogo}" class="vite" alt="Vite logo" />
-  </div>
-  <div>
-    <h1>Get started</h1>
-    <p>Edit <code>src/main.js</code> and save to test <code>HMR</code></p>
-  </div>
-  <button id="counter" type="button" class="counter"></button>
-</section>
+const searchInput = document.querySelector('#activity-search')
+const activityRows = [...document.querySelectorAll('[data-activity-row]')]
+const emptyState = document.querySelector('#activity-empty')
+const decisionButtons = [...document.querySelectorAll('[data-decision]')]
+const acceptButton = document.querySelector('[data-decision="accepted"]')
+const auditBody = document.querySelector('#audit-body')
 
-<div class="ticks"></div>
+searchInput?.addEventListener('input', (event) => {
+  const query = event.target.value.trim().toLowerCase()
+  let visibleCount = 0
 
-<section id="next-steps">
-  <div id="docs">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#documentation-icon"></use></svg>
-    <h2>Documentation</h2>
-    <p>Your questions, answered</p>
-    <ul>
-      <li>
-        <a href="https://vite.dev/" target="_blank">
-          <img class="logo" src="${viteLogo}" alt="" />
-          Explore Vite
-        </a>
-      </li>
-      <li>
-        <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript" target="_blank">
-          <img class="button-icon" src="${javascriptLogo}" alt="">
-          Learn more
-        </a>
-      </li>
-    </ul>
-  </div>
-  <div id="social">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#social-icon"></use></svg>
-    <h2>Connect with us</h2>
-    <p>Join the Vite community</p>
-    <ul>
-      <li><a href="https://github.com/vitejs/vite" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#github-icon"></use></svg>GitHub</a></li>
-      <li><a href="https://chat.vite.dev/" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#discord-icon"></use></svg>Discord</a></li>
-      <li><a href="https://x.com/vite_js" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#x-icon"></use></svg>X.com</a></li>
-      <li><a href="https://bsky.app/profile/vite.dev" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#bluesky-icon"></use></svg>Bluesky</a></li>
-    </ul>
-  </div>
-</section>
+  activityRows.forEach((row) => {
+    const isVisible = row.textContent.toLowerCase().includes(query)
+    row.hidden = !isVisible
+    if (isVisible) visibleCount += 1
+  })
 
-<div class="ticks"></div>
-<section id="spacer"></section>
-`
+  emptyState.hidden = visibleCount > 0
+})
 
-setupCounter(document.querySelector('#counter'))
+decisionButtons.forEach((button) => {
+  button.addEventListener('click', () => {
+    const decision = button.dataset.decision
+    const accepted = decision === 'accepted'
+
+    decisionButtons.forEach((item) => {
+      item.disabled = true
+    })
+    acceptButton.lastChild.textContent = accepted ? ' Accepted' : ' Resolved'
+
+    const row = document.createElement('tr')
+    row.className = 'text-xs transition hover:bg-[#fafbfa]'
+    row.innerHTML = `
+      <td class="whitespace-nowrap px-6 py-3 font-mono text-[10px] text-[#87928c]">Today · ${new Date().toLocaleTimeString([], { hour12: false })}</td>
+      <td class="px-4 py-3 font-medium text-[#3b4c42]">Alex Morgan</td>
+      <td class="px-4 py-3 text-[#66746c]">${accepted ? 'Accepted' : 'Blocked'} access request</td>
+      <td class="px-4 py-3 font-mono text-[10px] text-[#66746c]">req_8A93C</td>
+      <td class="px-6 py-3 text-right"><span class="inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold ${accepted ? 'bg-[#eaf5ee] text-[#32724f]' : 'bg-[#fbecea] text-[#a84c40]'}">${accepted ? 'Accepted' : 'Blocked'}</span></td>
+    `
+    auditBody.prepend(row)
+  }, { once: true })
+})
