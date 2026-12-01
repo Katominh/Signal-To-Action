@@ -90,4 +90,26 @@
     - sudo suricata -T -c /etc/suricata/suricata.yaml -v
 
 - Zeek
-    - 
+    - sudo apt update && sudo apt install -y curl gnupg2 wget
+    - curl -fsSL https://download.opensuse.org/repositories/security:zeek/xUbuntu_26.04/Release.key | gpg --dearmor | sudo tee /etc/apt/trusted.gpg.d/security_zeek.gpg > /dev/null
+    - echo 'deb http://download.opensuse.org/repositories/security:/zeek/xUbuntu_26.04/ /' | sudo tee /etc/apt/sources.list.d/security:zeek.list
+    - sudo apt update
+    - sudo apt install -y zeek
+    - sudo apt install -y python3-websockets
+    - echo 'export PATH=$PATH:/opt/zeek/bin' >> ~/.bashrc
+    - source ~/.bashrc
+    - zeek --version
+    - ip a
+    - sudo nano /opt/zeek/etc/node.cfg
+        - Update the interface entry under the standalone section:
+        1. [zeek]
+        2. type=standalone
+        3. host=localhost
+        4. interface=eth0 # Replace with your actual network interface name
+    - sudo nano /opt/zeek/etc/networks.cfg
+        1. Add local CIDR ranges (e.g., 192.168.1.0/24 or 10.0.0.0/8 ) so Zeek properly classifies internal vs. external traffic
+    - sudo zeekctl install
+    - sudo zeekctl check
+    - sudo zeekctl deploy
+    - sudo zeekctl status
+    - sudo zeekctl diag
