@@ -1,188 +1,189 @@
 import './style.css'
 
+// Constants and state
+const EVENT_LIMIT = 100
+let activityEvents = []
+let selectedEvent = null
+let isLoading = false
+
+// Activity ids
+const activityCount = document.querySelector('#activity-count')
+const activityList = document.querySelector('#activity-list')
 const searchInput = document.querySelector('#activity-search')
-const activityRows = [...document.querySelectorAll('[data-activity-row]')]
+const activityStatus = document.querySelector('#activity-status')
 const emptyState = document.querySelector('#activity-empty')
-const decisionButtons = [...document.querySelectorAll('[data-decision]')]
-const acceptButton = document.querySelector('[data-decision="accepted"]')
+
+// Review ids (NEED TO BE COMPLETE)
+const reviewContent = document.querySelector('#review-content')
+const reviewSource = document.querySelector('#review-source')
+const reviewTime = document.querySelector('#review-time')
+const reviewTitle = document.querySelector('#review-title')
+const reviewSummary = document.querySelector('#review-summary')
+const reviewFields = document.querySelector('#review-fields')
+const reviewRaw = document.querySelector('#review-raw')
+const reviewActions = document.querySelector('#review-actions')
+
+// Audit ids (NEED TO BE COMPLETE)
 const auditBody = document.querySelector('#audit-body')
+const auditStatus = document.querySelector('#audit-status')
 
-searchInput?.addEventListener('input', (event) => {
-  const query = event.target.value.trim().toLowerCase()
-  let visibleCount = 0
 
-  activityRows.forEach((row) => {
-    const isVisible = row.textContent.toLowerCase().includes(query)
-    row.hidden = !isVisible
-    if (isVisible) visibleCount += 1
-  })
+// ============================================================
+// Render Live Activity
+// ============================================================
+function renderActivity() {
+	// Filter events based on search query 
+	const query = searchInput.value.trim().toLowerCase()
+	const visibleEvents = activityEvents.filter((event) => {
+		return eventTitle(event).toLowerCase().includes(query)
+	})
 
-  emptyState.hidden = visibleCount > 0
-})
+	activityList.replaceChildren()
+	activityCount.textContent = `${activityEvents.length} events`
+	emptyState.hidden = visibleEvents.length > 0
+	if (activityEvents.length === 0)
+		emptyState.textContent = 'No JSON activity events are available yet.'
+	else
+		emptyState.textContent = 'No activity matches your search.'
 
-decisionButtons.forEach((button) => {
-  button.addEventListener('click', () => {
-    const decision = button.dataset.decision
-    const accepted = decision === 'accepted'
+	// Create a button for each visible event
+	for (const event of visibleEvents) {
+		const button = document.createElement('button')
+		const isSelected = (selectedEvent === event)
+		button.type = 'button'
+		button.className = `group flex w-full gap-3 rounded-xl px-3 py-3.5 text-left transition hover:bg-[#f6f8f7] ${isSelected ? 'bg-[#f1f6f3]' : ''}`
 
-    decisionButtons.forEach((item) => {
-      item.disabled = true
-    })
-    acceptButton.lastChild.textContent = accepted ? ' Accepted' : ' Resolved'
+		const marker = document.createElement('span')
+		marker.className = 'mt-1.5 size-2 shrink-0 rounded-full bg-[#f94c10]'
 
-    const row = document.createElement('tr')
-    row.className = 'text-xs transition hover:bg-[#fafbfa]'
-    row.innerHTML = `
-      <td class="whitespace-nowrap px-6 py-3 font-mono text-[10px] text-[#87928c]">Today · ${new Date().toLocaleTimeString([], { hour12: false })}</td>
-      <td class="px-4 py-3 font-medium text-[#3b4c42]">Alex Morgan</td>
-      <td class="px-4 py-3 text-[#66746c]">${accepted ? 'Accepted' : 'Blocked'} access request</td>
-      <td class="px-4 py-3 font-mono text-[10px] text-[#66746c]">req_8A93C</td>
-      <td class="px-6 py-3 text-right"><span class="inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold ${accepted ? 'bg-[#eaf5ee] text-[#32724f]' : 'bg-[#fbecea] text-[#a84c40]'}">${accepted ? 'Accepted' : 'Blocked'}</span></td>
-    `
-    auditBody.prepend(row)
-  }, { once: true })
-})
-// const app = document.querySelector('#app')
+		const content = document.createElement('span')
+		content.className = 'min-w-0 flex-1'
 
-// app.innerHTML = `
-//   <main class="dashboard">
-//     <header class="page-header">
-//       <div>
-//         <p class="eyebrow">Security monitoring</p>
-//         <h1>Signal To Action</h1>
-//         <p class="subtitle">Review events collected and normalized by the scanner.</p>
-//       </div>
-//       <div class="toolbar">
-//         <label for="stream-select">Event stream</label>
-//         <select id="stream-select">
-//           <option value="correlated">Correlated network events</option>
-//           <option value="native">Auth and audit events</option>
-//         </select>
-//         <button id="refresh-button" type="button">Refresh</button>
-//       </div>
-//     </header>
+		const titleLine = document.createElement('span')
+		titleLine.className = 'mb-1 flex items-center justify-between gap-2'
 
-//     <section class="summary" aria-label="Stream status">
-//       <div class="summary-card">
-//         <span class="summary-label">Events loaded</span>
-//         <strong id="event-count">0</strong>
-//       </div>
-//       <p id="status" role="status">Connecting to backend…</p>
-//     </section>
+		const title = document.createElement('span')
+		title.className = 'truncate text-[13px] font-semibold text-[#26372e]'
+		title.textContent = eventTitle(event)
 
-//     <section class="events-panel" aria-labelledby="events-title">
-//       <div class="panel-heading">
-//         <div>
-//           <h2 id="events-title">Latest events</h2>
-//           <p>Showing up to 100 newest records.</p>
-//         </div>
-//       </div>
-//       <div class="table-wrap">
-//         <table>
-//           <thead id="event-head"></thead>
-//           <tbody id="event-rows"></tbody>
-//         </table>
-//       </div>
-//     </section>
-//   </main>
-// `
+		const time = document.createElement('span')
+		time.className = 'shrink-0 font-mono text-[10px] text-[#929b96]'
+		time.textContent = formatTime(eventTime(event))
 
-// const streamSelect = document.querySelector('#stream-select')
-// const refreshButton = document.querySelector('#refresh-button')
-// const countElement = document.querySelector('#event-count')
-// const statusElement = document.querySelector('#status')
-// const headElement = document.querySelector('#event-head')
-// const rowsElement = document.querySelector('#event-rows')
+		const summary = document.createElement('span')
+		summary.className = 'block truncate text-xs leading-5 text-[#748078]'
+		summary.textContent = eventSummary(event)
 
-// const fieldsByStream = {
-//   correlated: [
-//     ['time_utc', 'Time (UTC)'],
-//     ['sources', 'Sources'],
-//     ['suricata_signature', 'Alert'],
-//     ['suricata_severity', 'Severity'],
-//     ['src_ip', 'Source IP'],
-//     ['dst_ip', 'Destination IP'],
-//     ['dst_port', 'Destination port'],
-//     ['protocol', 'Protocol'],
-//   ],
-//   native: [
-//     ['time_utc', 'Time (UTC)'],
-//     ['source', 'Source'],
-//     ['action', 'Action'],
-//     ['result', 'Result'],
-//     ['user', 'User'],
-//     ['source_ip', 'Source IP'],
-//     ['process', 'Process'],
-//     ['line', 'Original log line'],
-//   ],
-// }
+		titleLine.append(title, time)
+		content.append(titleLine, summary)
+		button.append(marker, content)
+		// WE SHOULD ADD A LISTENER TO THE BUTTON
+		//button.addEventListener('click', __________________)
+		activityList.append(button)
+	}
+}
 
-// function formatValue(value) {
-//   if (value === null || value === undefined || value === '') return '—'
-//   if (Array.isArray(value)) return value.join(', ')
-//   if (typeof value === 'object') return JSON.stringify(value)
-//   return String(value)
-// }
+// ============================================================
+// Fetching events from backend
+// ============================================================
+async function fetchEvents(streamName) {
+	const response = await fetch(`/api/events?stream=${encodeURIComponent(streamName)}&limit=${EVENT_LIMIT}`)
+	if (!response.ok) {
+		const body = await response.json().catch(() => ({}))
+		throw new Error(body.detail || `Backend returned HTTP ${response.status}`)
+	}
 
-// function renderEvents(stream, events) {
-//   const fields = fieldsByStream[stream]
-//   const headerRow = document.createElement('tr')
-//   for (const [, label] of fields) {
-//     const heading = document.createElement('th')
-//     heading.scope = 'col'
-//     heading.textContent = label
-//     headerRow.append(heading)
-//   }
-//   headElement.replaceChildren(headerRow)
+	const result = await response.json()
+	return result.events.map((event) => ({ ...event, stream: streamName }))
+}
 
-//   if (events.length === 0) {
-//     const row = document.createElement('tr')
-//     const cell = document.createElement('td')
-//     cell.colSpan = fields.length
-//     cell.className = 'empty-state'
-//     cell.textContent = 'No events found. Start the scanner or wait for new logs.'
-//     row.append(cell)
-//     rowsElement.replaceChildren(row)
-//     return
-//   }
+async function loadEvents() {
+	if (isLoading)
+		return
 
-//   // API returns oldest-to-newest records --> So reverse it
-//   const rows = [...events].reverse().map((event) => {
-//     const row = document.createElement('tr')
-//     for (const [field] of fields) {
-//       const cell = document.createElement('td')
-//       cell.textContent = formatValue(event[field])
-//       row.append(cell)
-//     }
-//     return row
-//   })
-//   rowsElement.replaceChildren(...rows)
-// }
+	isLoading = true
+	activityStatus.textContent = 'Loading live activity…'
 
-// async function loadEvents() {
-//   const stream = streamSelect.value
-//   refreshButton.disabled = true
-//   statusElement.textContent = 'Loading events…'
+	const [correlatedResult, nativeResult] = await Promise.allSettled([
+		fetchEvents('correlated'),
+		fetchEvents('native'),
+	])
+	isLoading = false
 
-//   try {
-//     const response = await fetch(`/api/events?stream=${encodeURIComponent(stream)}&limit=100`)
-//     if (!response.ok) {
-//       const body = await response.json().catch(() => ({}))
-//       throw new Error(body.detail || `Backend returned HTTP ${response.status}`)
-//     }
+	const errors = []
+	const correlatedEvents = correlatedResult.status === 'fulfilled' ? correlatedResult.value : []
+	
+	if (correlatedResult.status === 'rejected')
+		errors.push(`JSON stream: ${correlatedResult.reason.message}`)
 
-//     const result = await response.json()
-//     renderEvents(stream, result.events)
-//     countElement.textContent = String(result.events.length)
-//     statusElement.textContent = `Updated ${new Date().toLocaleTimeString()}`
-//   } catch (error) {
-//     statusElement.textContent = `Could not load events: ${error.message}`
-//   } finally {
-//     refreshButton.disabled = false
-//   }
-// }
+	if (nativeResult.status === 'rejected')
+		errors.push(`Native stream: ${nativeResult.reason.message}`)
 
-// refreshButton.addEventListener('click', loadEvents)
-// streamSelect.addEventListener('change', loadEvents)
-// loadEvents()
-// window.setInterval(loadEvents, 5000)
+	// Order by descending time
+	activityEvents = [...correlatedEvents].sort((first, second) => {
+		return eventTimestamp(second) - eventTimestamp(first)
+	})
+
+	renderActivity()
+
+	if (errors.length > 0)
+		activityStatus.textContent = errors.join(' · ')
+	else
+		activityStatus.textContent = `Live activity updated ${new Date().toLocaleTimeString()}`
+}
+
+// ============================================================
+// Format helper functions
+// ============================================================
+function eventTime(event) {
+	return event.time_utc || 'Time unavailable'
+}
+
+function eventTimestamp(event) {
+	// Convert event time to a timestamp for sorting
+  	const timestamp = Date.parse(event.time_utc || '')
+	if (Number.isNaN(timestamp))
+		return 0
+	return timestamp
+}
+
+function eventTitle(event) {
+  return event.suricata_signature || event.action || event.record_type || 'Security event'
+}
+
+function eventSummary(event) {
+	// Provide a summary of the event activity list in 1 str
+	const sourceIp = event.src_ip || event.source_ip
+	const destIp = event.dst_ip
+	let networkSummary = ''
+	if (sourceIp)
+		networkSummary = `Source IP: ${sourceIp}`
+	if (destIp)
+		networkSummary += ` --> Destination IP: ${destIp}`
+
+	const nativeSummary = []
+	if (event.user)
+		nativeSummary.push(`User: ${event.user}`)
+	if (event.process)
+		nativeSummary.push(`Process: ${event.process}`)
+
+	const nativeSummaryStr = nativeSummary.join(' ; ')
+  	return networkSummary || nativeSummaryStr || event.line || 'Select this event to inspect its fields.'
+}
+
+function formatTime(value) {
+	if (!value || value === 'Time unavailable')
+		return value
+
+	const date = new Date(value)
+	if (Number.isNaN(date.getTime()))
+		return value
+
+	return date.toLocaleString()
+}
+
+// Listen for search & load every 5s
+searchInput.addEventListener('input', renderActivity)
+loadEvents()
+window.setInterval(loadEvents, 5000)
+
