@@ -65,7 +65,21 @@
     - `json_logging/scan_logs.py` writes correlated Suricata/Zeek events to `correlated_events.jsonl`.
     - Auth and Linux audit (`/var/log/audit/audit.log`) records are normalized into the separate `native_events.jsonl` stream.
     - `triage_alert.template.load_triage_streams(json_stream_path, native_stream_path)` loads both streams separately.
+    - `backend.py` exposes these JSONL streams through the FastAPI `/api/events` endpoint.
 
+## Run the application locally
+1. Install the Python API dependencies from the project root:
+   - `python -m pip install -r requirement.txt`
+2. Start the API in a terminal:
+   - `uvicorn backend:app --reload --host 127.0.0.1 --port 8000`
+3. If scanner input logs are available and readable, start the scanner in another terminal from the project root:
+   - `python -m json_logging.scan_logs`
+   - The scanner reads system log files under `/var/log`, so the account running it must have permission to read those files.
+4. Start the Vite frontend in another terminal:
+   - `cd frontend`
+   - `npm install`
+   - `npm run dev`
+5. Open the local URL printed by Vite. Its `/api` requests are proxied to the API on port 8000.
 
 - Triage-Alert Part 
     - json
