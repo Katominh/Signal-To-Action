@@ -39,6 +39,22 @@
         - "zeek_orig_bytes": 600,
         - "zeek_resp_bytes": 3000   
 
+- Native event:
+    - E.g.
+        - "time_utc": "2026-11-01T20:00:00Z",
+        - "source": "audit",
+        - "host": None,
+        - "process": "/bin/bash",
+        - "pid": 4321,
+        - "user": None,
+        - "source_ip": None,
+        - "action": "audit_event",
+        - "result": "success",
+        - "record_type": "SYSCALL",
+        - "audit_id": audit_message.group("serial"),
+        - "details": {'type': 'SYSCALL', 'msg': 'audit(1700000002.789:458):', 'pid': '4321', 'uid': '1000', 'exe': '/bin/bash', 'syscall': '59', 'comm': 'bash', 'success': 'yes'},
+        - "line": "type=SYSCALL msg=audit(1700000002.789:458): pid=4321 uid=1000 exe="/bin/bash" syscall=59 comm="bash" success=yes"
+
 - JSON-Logging Part
     - json
     - os
@@ -46,6 +62,9 @@
     - datetime
     - collections
     - logging
+    - `json_logging/scan_logs.py` writes correlated Suricata/Zeek events to `correlated_events.jsonl`.
+    - Auth and Linux audit (`/var/log/audit/audit.log`) records are normalized into the separate `native_events.jsonl` stream.
+    - `triage_alert.template.load_triage_streams(json_stream_path, native_stream_path)` loads both streams separately.
 
 
 - Triage-Alert Part 
@@ -71,4 +90,26 @@
     - sudo suricata -T -c /etc/suricata/suricata.yaml -v
 
 - Zeek
-    - 
+    - sudo apt update && sudo apt install -y curl gnupg2 wget
+    - curl -fsSL https://download.opensuse.org/repositories/security:zeek/xUbuntu_26.04/Release.key | gpg --dearmor | sudo tee /etc/apt/trusted.gpg.d/security_zeek.gpg > /dev/null
+    - echo 'deb http://download.opensuse.org/repositories/security:/zeek/xUbuntu_26.04/ /' | sudo tee /etc/apt/sources.list.d/security:zeek.list
+    - sudo apt update
+    - sudo apt install -y zeek
+    - sudo apt install -y python3-websockets
+    - echo 'export PATH=$PATH:/opt/zeek/bin' >> ~/.bashrc
+    - source ~/.bashrc
+    - zeek --version
+    - ip a
+    - sudo nano /opt/zeek/etc/node.cfg
+        - Update the interface entry under the standalone section:
+        1. [zeek]
+        2. type=standalone
+        3. host=localhost
+        4. interface=eth0 # Replace with your actual network interface name
+    - sudo nano /opt/zeek/etc/networks.cfg
+        1. Add local CIDR ranges (e.g., 192.168.1.0/24 or 10.0.0.0/8 ) so Zeek properly classifies internal vs. external traffic
+    - sudo zeekctl install
+    - sudo zeekctl check
+    - sudo zeekctl deploy
+    - sudo zeekctl status
+    - sudo zeekctl diag
