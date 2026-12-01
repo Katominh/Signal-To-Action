@@ -61,5 +61,6 @@ def main():
         store_offset("auth", auth_offset)
         store_offset("audit", audit_offset)
 
+
 if __name__ == "__main__":
     main()
