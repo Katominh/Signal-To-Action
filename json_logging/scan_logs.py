@@ -49,7 +49,7 @@ def main():
             if event is not None:
                 pending_native.append(event)
 
-        correlated = correlate_events(pending_suricata, pending_zeek, pending_native)
+        correlated = correlate_events(pending_suricata, pending_zeek)
 
         # Keep network JSON events & native records
         save_output(JSON_EVENT_STREAM, correlated)
@@ -60,6 +60,7 @@ def main():
         store_offset("zeek", zeek_offset)
         store_offset("auth", auth_offset)
         store_offset("audit", audit_offset)
+
 
 if __name__ == "__main__":
     main()
