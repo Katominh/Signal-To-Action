@@ -21,7 +21,7 @@ else:
     print("previous blocklist file loaded")
 
 # List of IPs that must never be blocked (add ips after)
-AllOWLIST = []
+ALLOWLIST = []
 
 # make custom iptable rule file path for suricata
 def makeDirectory():
@@ -32,7 +32,7 @@ def makeDirectory():
         sys.exit("Need root (run with sudo)")
 
 # Block ip function
-def block_ip(src_ip, dst_port, protocol):
+def block_ip(src_ip, dst_port, protocol, save=True):
     # check ip address is valid
     try:
         ip = str(ipaddress.ip_address(src_ip))
@@ -42,7 +42,7 @@ def block_ip(src_ip, dst_port, protocol):
 
     # check if ip is in the ALLOWLIST
     # (i think allowlist is already filtered in earl's part, but just in case)
-    if ip in AllOWLIST:
+    if ip in ALLOWLIST:
         return False
 
     # check port number is valid (ranges from 0 to 65,535)
@@ -70,12 +70,22 @@ def block_ip(src_ip, dst_port, protocol):
         print (f"there was an error: {run.stderr.strip()}")
         return False
 
-    # append the ip of created block to the BLOCKLIST
-    # should I add other info to blocklist file (might make it too hard to read when reblocking)
-    with BLOCKLIST.open("a") as f:
-        f.write(ip + "\n")
+    #prevent rewriting rules when reloading blocklist
+    if save:
+        # append the ip of created block to the BLOCKLIST
+        with BLOCKLIST.open("a") as f:
+            # type error fix
+            f.write(f"{ip} {port} {protocol}\n")
     return True
 
+def reload_blocklist():
+    for line in BLOCKLIST.read_text().splitlines():
+        inputs = line.split()
+        # skip inncorrect inputes
+        if len(inputs) != 3:
+            continue
+        ip, port, protocol = inputs
+        block_ip(ip, port, protocol, save=False)
 # def ping_limit (src_ip, dst_port, protocol):
 
 
@@ -90,7 +100,6 @@ def block_ip(src_ip, dst_port, protocol):
 
 if __name__ == "__main__":
     makeDirectory()
-    # i dont htis os rightj inputted automatically by ide???
-    block_ip(sys.argv[1], sys.argv[2], sys.argv[3])
+    reload_blocklist()
 
 
