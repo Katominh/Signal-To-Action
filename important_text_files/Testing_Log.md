@@ -94,3 +94,153 @@ Finished running tests!
 
 //found an error with native events being passed into the correlate_events function but it got addressed.
 
+//test if multiple Suricata alerts can match a single Zeek connection and that the system correctly handles multiple correlated events
+
+Running pytest with args: ['-p', 'vscode_pytest', '--rootdir=e:\\Github_COMP3260_Project\\Signal-To-Action', 'e:\\Github_COMP3260_Project\\Signal-To-Action\\pentesting\\test_correlations.py::test_multiple_suricata_alerts_one_zeek_connection']
+============================= test session starts =============================
+platform win32 -- Python 3.14.5, pytest-9.2.0, pluggy-1.7.0
+rootdir: e:\Github_COMP3260_Project\Signal-To-Action
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 1 item
+
+pentesting\test_correlations.py .                                        [100%]
+
+============================== 1 passed in 0.07s ==============================
+Finished running tests!
+
+//test if multiple Zeek connections can match a single Suricata alert and that the system correctly selects the closest connection based on timestamp
+
+//ERROR-Test failed
+
+//test if Suricata and Zeek ICMP events correlate correctly even without port numbers, as ICMP does not use ports
+
+Running pytest with args: ['-p', 'vscode_pytest', '--rootdir=e:\\Github_COMP3260_Project\\Signal-To-Action', 'e:\\Github_COMP3260_Project\\Signal-To-Action\\pentesting\\test_correlations.py::test_icmp_correlation_without_ports']
+============================= test session starts =============================
+platform win32 -- Python 3.14.5, pytest-9.2.0, pluggy-1.7.0
+rootdir: e:\Github_COMP3260_Project\Signal-To-Action
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 1 item
+
+pentesting\test_correlations.py .                                        [100%]
+
+============================== 1 passed in 0.05s ==============================
+Finished running tests!
+
+//test if the zeek arrives first and the suricata arrives later, the correlation engine should still match them correctly. Vice versa, if the suricata arrives first and the zeek arrives later, they should still match correctly. This ensures that the correlation engine is robust to event arrival order.
+
+Running pytest with args: ['-p', 'vscode_pytest', '--rootdir=e:\\Github_COMP3260_Project\\Signal-To-Action', 'e:\\Github_COMP3260_Project\\Signal-To-Action\\pentesting\\test_correlations.py::test_out_of_order_event_arrival[suricata]', 'e:\\Github_COMP3260_Project\\Signal-To-Action\\pentesting\\test_correlations.py::test_out_of_order_event_arrival[zeek]']
+============================= test session starts =============================
+platform win32 -- Python 3.14.5, pytest-9.2.0, pluggy-1.7.0
+rootdir: e:\Github_COMP3260_Project\Signal-To-Action
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 2 items
+
+pentesting\test_correlations.py ..                                       [100%]
+
+============================== 2 passed in 0.07s ==============================
+Finished running tests!
+
+//test if a matched Suricata alert is not correlated again in subsequent cycles, ensuring that the system does not produce duplicate correlated events for the same alert
+
+============================== 1 passed in 0.05s ==============================
+Finished running tests!
+
+//test if expired events are removed from pending storage, ensuring that the system does not attempt to correlate events that are too old to be relevant
+
+Running pytest with args: ['-p', 'vscode_pytest', '--rootdir=e:\\Github_COMP3260_Project\\Signal-To-Action', 'e:\\Github_COMP3260_Project\\Signal-To-Action\\pentesting\\test_correlations.py::test_pending_event_expiration[suricata]', 'e:\\Github_COMP3260_Project\\Signal-To-Action\\pentesting\\test_correlations.py::test_pending_event_expiration[zeek]']
+============================= test session starts =============================
+platform win32 -- Python 3.14.5, pytest-9.2.0, pluggy-1.7.0
+rootdir: e:\Github_COMP3260_Project\Signal-To-Action
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 2 items
+
+pentesting\test_correlations.py ..                                       [100%]
+
+============================== 2 passed in 0.07s ==============================
+Finished running tests!
+
+
+*test_scan_logs.py*
+//monkeypatch is a pytest feature that temporarily replaces functions or values during a test
+//test the main processing loop with a mocked correlation function
+//and then test it with real correlation algorithm
+Running pytest with args: ['-p', 'vscode_pytest', '--rootdir=e:\\Github_COMP3260_Project\\Signal-To-Action', 'e:\\Github_COMP3260_Project\\Signal-To-Action\\pentesting\\test_scan_logs.py::test_main_processes_logs', 'e:\\Github_COMP3260_Project\\Signal-To-Action\\pentesting\\test_scan_logs.py::test_main_real_correlation']
+============================= test session starts =============================
+platform win32 -- Python 3.14.5, pytest-9.2.0, pluggy-1.7.0
+rootdir: e:\Github_COMP3260_Project\Signal-To-Action
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 2 items
+
+pentesting\test_scan_logs.py ..                                          [100%]
+
+============================== 2 passed in 0.07s ==============================
+Finished running tests!
+
+*test_helper_functions.py*
+//second wave of tests to verify that the helper functions correctly save events to JSONL files and persist offsets for log sources
+
+e:\\Github_COMP3260_Project\\Signal-To-Action\\pentesting\\test_helper_functions.py::test_save_output', 'e:\\Github_COMP3260_Project\\Signal-To-Action\\pentesting\\test_helper_functions.py::test_save_output_appends', 'e:\\Github_COMP3260_Project\\Signal-To-Action\\pentesting\\test_helper_functions.py::test_offset_persistence', 'e:\\Github_COMP3260_Project\\Signal-To-Action\\pentesting\\test_helper_functions.py::test_missing_offset']
+============================= test session starts =============================
+platform win32 -- Python 3.14.5, pytest-9.2.0, pluggy-1.7.0
+rootdir: e:\Github_COMP3260_Project\Signal-To-Action
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 9 items
+
+pentesting\test_helper_functions.py .........                            [100%]
+
+============================== 9 passed in 0.07s ==============================
+Finished running tests!
+
+*test_helper_functions.py*
+//third wave of tests to verify that the main processing loop correctly reads new events, correlates them, and saves the results without duplicating previously processed events
+
+_helper_functions.py::test_no_duplicate_events', 'e:\\Github_COMP3260_Project\\Signal-To-Action\\pentesting\\test_helper_functions.py::test_restart_recovery']
+============================= test session starts =============================
+platform win32 -- Python 3.14.5, pytest-9.2.0, pluggy-1.7.0
+rootdir: e:\Github_COMP3260_Project\Signal-To-Action
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 11 items
+
+pentesting\test_helper_functions.py ...........                          [100%]
+
+============================= 11 passed in 0.11s ==============================
+Finished running tests!
+
+*test_helper_functions.py*
+//fourth wave of tests to check that if a log is truncated, the reader correctly detects this and processes new events without skipping any,
+ensuring that the system can recover from unexpected log file changes
+//for linux native text logs, verify that if a log is truncated, the reader correctly detects this and processes new events without skipping any,
+ensuring that the system can recover from unexpected log file changes
+
+//ERROR-2 Tests failed initially
+//These tests handle log truncation for zeek and suricata. Linux auth and audit
+
+//test that if a log file is missing when the reader attempts to read it, the system does not crash and can successfully process new events once the log reappears
+
+Running pytest with args: ['-p', 'vscode_pytest', '--rootdir=e:\\Github_COMP3260_Project\\Signal-To-Action', 'e:\\Github_COMP3260_Project\\Signal-To-Action\\pentesting\\test_helper_functions.py::test_log_reappears_after_missing']
+============================= test session starts =============================
+platform win32 -- Python 3.14.5, pytest-9.2.0, pluggy-1.7.0
+rootdir: e:\Github_COMP3260_Project\Signal-To-Action
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 1 item
+
+pentesting\test_helper_functions.py .                                    [100%]
+
+============================== 1 passed in 0.07s ==============================
+Finished running tests!
+
+//test that if a log file is rotated (renamed and replaced), the reader correctly detects this and processes new events from the replacement file without skipping any
+
+//ERROR-Test failed
+
+//test that if a native text log file is rotated (renamed and replaced), the reader correctly detects this and processes new events from the replacement file without skipping any
+
+//ERROR-Test failed
