@@ -3,11 +3,26 @@
 from datetime import datetime
 import json
 import logging
+import re
 
 logger = logging.getLogger(__name__)
 OFFSET_F = "./offsets.txt"
 
 
+def convert_time(iso_time):
+    """Convert timestamps with UTC or numeric timezone offsets."""
+
+    # Normalize UTC timestamps.
+    iso_time = iso_time.replace("Z", "+00:00")
+
+    # Convert offsets such as -0400 into -04:00.
+    iso_time = re.sub(
+        r"([+-]\d{2})(\d{2})$",
+        r"\1:\2",
+        iso_time
+    )
+
+    return datetime.fromisoformat(iso_time)
 
 def save_output(path, events):
     """Output an&d append events to a JSONL file, one event per line."""

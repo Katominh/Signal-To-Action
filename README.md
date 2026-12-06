@@ -128,6 +128,91 @@
     - sudo zeekctl status
     - sudo zeekctl diag
 
+- Cloning the github project on Ubuntu
+    - git --version
+        - if git is not installed
+            sudo apt update
+            sudo apt install git -y
+    - check if SSH key already exists
+        ls -la ~/.ssh
+    - if does not exist
+        - generate SSH key
+            ssh-keygen -t ed25519 -C "ubuntu-sta"
+        - enter passphrase if prompted to secure the SSH key
+    - copy your public SSH key
+        cat ~/.ssh/id_ed25519.pub
+    - copy whatever is displayed in the terminal
+    - add the ssh key to your github account making it authentication key
+    - test the SSH connection on Ubuntu
+        ssh -T git@github.com
+    - cd ~
+    - git clone git@github.com:Katominh/Signal-To-Action.git
+    - open the project
+        cd ~/Signal-To-Action
+    - check files
+        ls
+    - verify git connection
+        git remote -v
+    
+- Set up python on Ubuntu
+    - cd ~/Signal-To-Action
+    - check python version
+        python3 --version
+    - create virtual environment
+        python3 -m venv .venv
+        - if venv is unavailable
+            sudo apt install python3-venv
+    - source .venv/bin/activate
+    - Set up project dependencies
+        - look for a file called requirement.txt
+            ls -a
+        - python -m pip install -r requirement.txt
+        - verify python imports
+            python -c "from json_logging import scan_logs; print('Import successful')"
+    - check log permissions
+        ls -l /var/log/suricata/eve.json
+        ls -l /var/log/zeek/conn.log
+        ls -l /var/log/auth.log
+        ls -l /var/log/audit/audit.log
+    - test whether python can read all four logs
+        python - <<'PY'
+        paths = [
+            "/var/log/suricata/eve.json",
+            "/var/log/zeek/conn.log",
+            "/var/log/auth.log",
+            "/var/log/audit/audit.log",
+        ]
+
+        for path in paths:
+            try:
+                with open(path, "r", encoding="utf-8") as file:
+                    file.readline()
+                print(f"PASS: {path}")
+            except (OSError, UnicodeError) as error:
+                print(f"FAIL: {path} - {error}")
+        PY
+    - check and fix your permissions 
+        - give read access to suricata if failed
+            sudo setfacl -m u:$(whoami):r /var/log/suricata/eve.json
+        - verify access
+            python -c "open('/var/log/suricata/eve.json').close(); print('Suricata access successful')"
+
+- Run the STA system
+    - check for existing monitoring output
+        ls -lh offsets.txt pending_*.jsonl correlated_events.jsonl native_events.jsonl 2>/dev/null
+    - start the monitoring
+        python -m json_logging.scan_logs
+    - open second terminal
+        - cd ~/Signal-To-Action
+        - check if output files created
+            ls -lh correlated_events.jsonl native_events.jsonl offsets.txt
+        - inspect files
+            tail -n 3 correlated_events.jsonl
+            tail -n 3 native_events.jsonl
+        
+
+    
+
 ## Run Dashboard
 ### 3 Terminals Needed
 - Backend
@@ -137,3 +222,4 @@
 - Frontend
     - cd frontend
     - npm run dev
+
