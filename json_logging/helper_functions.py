@@ -10,12 +10,12 @@ OFFSET_F = "./offsets.txt"
 
 
 def convert_time(iso_time):
-    """Convert timestamps with UTC or numeric timezone offsets."""
+    """Convert ISO timestamps, including timezone offsets without colons."""
 
-    # Normalize UTC timestamps.
+    # Replace UTC notation with a numeric offset.
     iso_time = iso_time.replace("Z", "+00:00")
 
-    # Convert offsets such as -0400 into -04:00.
+    # Normalize offsets such as -0400 to -04:00.
     iso_time = re.sub(
         r"([+-]\d{2})(\d{2})$",
         r"\1:\2",
