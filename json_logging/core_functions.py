@@ -4,20 +4,32 @@ from datetime import datetime, timedelta, timezone
 from .helper_functions import convert_time, store_pending
 
 
+
 def parse_suricata(raw_event):
     """Extract relevant fields from a Suricata event."""
     alert = raw_event.get("alert", {})
+    protocol = raw_event.get("proto", "").lower()
+
+    # ICMP uses type and code instead of TCP/UDP ports.
+    if protocol in ("icmp", "ipv6-icmp"):
+        src_port = raw_event.get("icmp_type")
+        dst_port = raw_event.get("icmp_code")
+    else:
+        src_port = raw_event.get("src_port")
+        dst_port = raw_event.get("dest_port")
+
     return {
         "time_utc": raw_event.get("timestamp"),
         "source": "suricata",
         "src_ip": raw_event.get("src_ip"),
-        "src_port": raw_event.get("src_port"),
+        "src_port": src_port,
         "dst_ip": raw_event.get("dest_ip"),
-        "dst_port": raw_event.get("dest_port"),
-        "protocol": raw_event.get("proto", "").lower(),
+        "dst_port": dst_port,
+        "protocol": protocol,
         "suricata_signature": alert.get("signature"),
         "suricata_severity": alert.get("severity"),
     }
+
 
 
 def parse_zeek(raw_event):
