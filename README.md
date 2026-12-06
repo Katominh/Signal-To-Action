@@ -153,6 +153,8 @@
         ls
     - verify git connection
         git remote -v
+    - pull changes
+        git pull --ff-only
     
 - Set up python on Ubuntu
     - cd ~/Signal-To-Action

@@ -52,7 +52,16 @@ def parse_zeek(raw_event):
 
 
 def correlate_keys(event):
-    """Generate a connection key for an event."""
+    """Generate a connection key based on the protocol."""
+
+    # ICMP has message types and codes rather than transport ports.
+    if event["protocol"] == "icmp":
+        return (
+            event["protocol"],
+            event["src_ip"],
+            event["dst_ip"],
+        )
+
     return (
         event["protocol"],
         event["src_ip"],
@@ -64,6 +73,14 @@ def correlate_keys(event):
 
 def reverse_correlate_keys(event):
     """Generate a connection key with source and destination swapped."""
+
+    if event["protocol"] == "icmp":
+        return (
+            event["protocol"],
+            event["dst_ip"],
+            event["src_ip"],
+        )
+
     return (
         event["protocol"],
         event["dst_ip"],
