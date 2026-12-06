@@ -127,3 +127,13 @@
     - sudo zeekctl deploy
     - sudo zeekctl status
     - sudo zeekctl diag
+
+## Run Dashboard
+### 3 Terminals Needed
+- Backend
+    - uvicorn backend:app --reload --host 127.0.0.1 --port 8000
+- Scanner
+    - python -m json_logging.scan_logs
+- Frontend
+    - cd frontend
+    - npm run dev
