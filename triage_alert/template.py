@@ -1,24 +1,27 @@
+import json
+import os
+import time
 from collections import defaultdict
 
-# Tracks how many times each source IP has been seen
 ip_event_count = defaultdict(int)
-
-# Trusted IPs that will never be flagged // manually placed
 ALLOWLIST = []
+
+INPUT_FILE = "./correlated_events.jsonl"
+OUTPUT_FILE = "./triaged_events.jsonl"
+CRITICAL_FILE = "./critical_events.jsonl"
 
 
 def triageEvent(event):
     score = 0
     reasons = []
 
-    # Skip if IP is trusted
     if event.get("src_ip") in ALLOWLIST:
         event["score"] = 0
         event["priority"] = "low"
         event["reason"] = "Source IP is allowlisted"
+        event["is_critical"] = False
         return event
 
-    # Suricata severity (1 = most severe)
     severity = event.get("suricata_severity")
     if severity == 1:
         score += 50
@@ -30,7 +33,6 @@ def triageEvent(event):
         score += 10
         reasons.append("Low alert")
 
-    # Destination port
     dst_port = event.get("dst_port")
     if dst_port == 22:
         score += 20
@@ -39,7 +41,6 @@ def triageEvent(event):
         score += 10
         reasons.append("Web port targeted")
 
-    # Repeat connections from same IP
     src_ip = event.get("src_ip")
     ip_event_count[src_ip] += 1
     count = ip_event_count[src_ip]
@@ -50,7 +51,6 @@ def triageEvent(event):
         score += 15
         reasons.append(f"Source IP seen {count} times")
 
-    # Assign priority
     if score <= 20:
         priority = "low"
     elif score <= 40:
@@ -63,5 +63,40 @@ def triageEvent(event):
     event["score"] = score
     event["priority"] = priority
     event["reason"] = ", ".join(reasons)
+    event["is_critical"] = priority == "critical"
 
     return event
+
+
+def run():
+    offset = 0
+    while True:
+        if not os.path.exists(INPUT_FILE):
+            time.sleep(0.5)
+            continue
+
+        with open(INPUT_FILE, "r", encoding="utf-8") as f:
+            f.seek(offset)
+            lines = f.readlines()
+            offset = f.tell()
+
+        if not lines:
+            time.sleep(0.5)
+            continue
+
+        with open(OUTPUT_FILE, "a", encoding="utf-8") as out, \
+             open(CRITICAL_FILE, "a", encoding="utf-8") as critical:
+            for line in lines:
+                line = line.strip()
+                if line:
+                    event = json.loads(line)
+                    triaged = triageEvent(event)
+                    out.write(json.dumps(triaged) + "\n")
+                    out.flush()
+                    if triaged["is_critical"]:
+                        critical.write(json.dumps(triaged) + "\n")
+                        critical.flush()
+
+
+if __name__ == "__main__":
+    run()
