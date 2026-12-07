@@ -38,6 +38,14 @@ def triageEvent(event):
     score = 0
     reasons = []
 
+    # Treat honeypot threshold alerts as critical.
+    if event.get("source") == "honeypot" and event.get("event_type") == "honeypot":
+        event["score"] = 100
+        event["priority"] = "critical"
+        event["reason"] = "Honeypot hit threshold reached"
+        event["is_critical"] = True
+        return event
+
     if event.get("src_ip") in ALLOWLIST:
         event.update({
             "score": 0,
