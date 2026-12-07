@@ -10,7 +10,10 @@ from fastapi import FastAPI, HTTPException, Query
 PROJECT_ROOT = Path(__file__).resolve().parent
 STREAM_PATHS = {
     "correlated": PROJECT_ROOT / "correlated_events.jsonl",
-    "native": PROJECT_ROOT / "native_events.jsonl"
+    "native": PROJECT_ROOT / "native_events.jsonl",
+    "triaged": PROJECT_ROOT / "triaged_events.jsonl",
+    "critical": PROJECT_ROOT / "critical_events.jsonl",
+    "honeypot": PROJECT_ROOT / "honeypot_events.jsonl"
 }
 
 app = FastAPI(title="Signal To Action API")
