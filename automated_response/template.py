@@ -3,6 +3,7 @@
 # Date: November 30, 2026
 # Description: Program implements iptable blocks based on a provided input from
 # Usage: Used for every output recieved from the alert triage (all malicious attacks)
+import json
 import ipaddress
 import subprocess
 import sys
@@ -30,6 +31,23 @@ def makeDirectory():
         BLOCKLIST.touch(exist_ok=True)
     except PermissionError:
         sys.exit("Need root (run with sudo)")
+
+# process JSON file information
+def process_JSON(path="events.json"):
+    try:
+        json_data = json.loads(Path(path).read_text())
+    except (FileNotFoundError, json.JSONDecodeError) as e:
+        print(f"could not read {path}: (error: {e})")
+        return False
+
+    # list of events need to be accepted or only one?
+    events = json_data if isinstance(json_data, list) else [json_data]
+    for event in events:
+        # filter events to be blocked by "is_critical"
+        if not event.get("is_critical"):
+            continue
+        block_ip(event.get("src_ip"), event.get("dst_port"), event.get("protocol"))
+    return True
 
 # Block ip function
 def block_ip(src_ip, dst_port, protocol, save=True):
@@ -78,6 +96,7 @@ def block_ip(src_ip, dst_port, protocol, save=True):
             f.write(f"{ip} {port} {protocol}\n")
     return True
 
+# reload blocklist/iptable rules when restarted
 def reload_blocklist():
     for line in BLOCKLIST.read_text().splitlines():
         inputs = line.split()
@@ -86,20 +105,49 @@ def reload_blocklist():
             continue
         ip, port, protocol = inputs
         block_ip(ip, port, protocol, save=False)
-# def ping_limit (src_ip, dst_port, protocol):
 
+# def ping_limit based on assignment 6
+def ping_limit(rate="1/second", burst=5):
+    accept_rule = ["INPUT", "-p", "icmp", "--icmp-type", "echo-request",
+                   "-m", "limit", "--limit", rate,
+                   "--limit-burst", str(burst),
+                   "-j", "ACCEPT"]
+    drop_rule = ["INPUT", "-p", "icmp", "--icmp-type", "echo-request",
+                 "-j", "DROP"]
 
+    # checks if rule already exists in iptable
+    def exists(rule):
+        return subprocess.run(["iptables", "-C", *rule],
+                              capture_output=True).returncode == 0
 
-    # Add ping limiter
-    # iptables - A INPUT - p icmp - -icmp - type
-    # echo - request - m limit - -limit 1 / s - -limit - burst 5 - j ACCEPT
-    # iptables - A INPUT - p icmp - -icmp - type echo - request - j DROP
+    # run iptable append, drop, or input
+    def run(action, rule):
+        run = subprocess.run(["iptables", action, *rule],
+                                capture_output=True, text=True)
+        if run.returncode != 0:
+            print(f"there was an error: {run.stderr.strip()}")
+            return False
+        return True
 
+    # check if both rules alsreasdy exist
+    if exists(accept_rule) and exists(drop_rule):
+        return True
 
-# need some sort of if statement to control which def in this code is used
+    # ACCEPT ping limiter needs to be before the DROP rule in iptable
+    # remove nad readd drop if it exists without ACCEPT before it
+    if exists(drop_rule) :
+        run("-D", drop_rule)
 
+    if not exists(accept_rule) and not run("-A", accept_rule):
+        return False
+    return run("-A", drop_rule)
+
+# first make iptable custom rule file if doesnt exist
+# next reload previous blocklist if necessary
+# next apply overall ping limit rule
+# next block any new events
 if __name__ == "__main__":
     makeDirectory()
     reload_blocklist()
-
-
+    ping_limit()
+    process_JSON()
