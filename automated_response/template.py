@@ -13,7 +13,7 @@ from pathlib import Path
 # makes directory for signal-to-action
 DIR = Path("/var/lib/signal-to-action")
 
-# list which events from events.json have been handled
+# list which events from critcal_events.json have been handled
 HANDLED = set()
 # One hour is the ip block time limit
 TIME_LIMIT = 3600
@@ -33,7 +33,7 @@ def makeDirectory():
         sys.exit("Need root (sudo)")
 
 # process JSON file information
-def process_JSON(path="events.json"):
+def process_JSON(path="critical_events.json"):
     try:
         json_data = json.loads(Path(path).read_text())
     except (FileNotFoundError, json.JSONDecodeError) as e:
@@ -138,7 +138,6 @@ def remove_block(ip, port, protocol):
     BLOCKLIST.write_text("".join(line + "\n" for line in new_block_list))
     return True
 
-
 # method to delete blocks based on time expiry
 def block_time_expire():
     current_time = time.time()
@@ -203,7 +202,7 @@ def ping_limit(rate="1/second", burst=5):
         return False
     return run("-A", drop_rule)
 
-# first make iptable custom rule file if doesnt exist
+# first make iptable custom rule file if doesn't exist
 # next reload previous blocklist if necessary
 # next apply overall ping limit rule
 # next block any new events
