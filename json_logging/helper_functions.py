@@ -3,10 +3,10 @@
 from datetime import datetime
 import json
 import logging
+import re
 
 logger = logging.getLogger(__name__)
 OFFSET_F = "./offsets.txt"
-
 
 
 def save_output(path, events):
@@ -154,5 +154,16 @@ def read_new_txt(path, offset):
 
 
 def convert_time(iso_time):
-    """Convert an ISO 8601 time str to a datetime object."""
-    return datetime.fromisoformat(iso_time.replace("Z", "+00:00"))
+    """Convert ISO timestamps, including timezone offsets without colons."""
+
+    # Replace UTC notation with a numeric offset.
+    iso_time = iso_time.replace("Z", "+00:00")
+
+    # Normalize offsets such as -0400 to -04:00.
+    iso_time = re.sub(
+        r"([+-]\d{2})(\d{2})$",
+        r"\1:\2",
+        iso_time
+    )
+
+    return datetime.fromisoformat(iso_time)
