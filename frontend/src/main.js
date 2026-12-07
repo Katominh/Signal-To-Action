@@ -54,7 +54,17 @@ function renderActivity() {
 		button.className = `group flex w-full gap-3 rounded-xl px-3 py-3.5 text-left transition hover:bg-[#f6f8f7] ${isSelected ? 'bg-[#f1f6f3]' : ''}`
 
 		const marker = document.createElement('span')
-		marker.className = 'mt-1.5 size-2 shrink-0 rounded-full bg-[#f94c10]'
+		const priorityColors = {
+			critical: 'bg-red-600',
+			high: 'bg-orange-500',
+			medium: 'bg-yellow-500',
+			low: 'bg-green-500'
+		}
+
+		const priority = String(event.priority || 'low').toLowerCase()
+
+		marker.className = `mt-1.5 size-2 shrink-0 rounded-full ${priorityColors[priority] || 'bg-gray-400'}`
+		marker.title = `Priority: ${priority}`
 
 		const content = document.createElement('span')
 		content.className = 'min-w-0 flex-1'
@@ -97,6 +107,7 @@ function selectEvent(event) {
 
 	const fieldLabels = {
 		src_ip: 'SOURCE IP',
+		source_ip: 'SOURCE IP',
 		dst_ip: 'DESTINATION IP',
 		src_port: 'SOURCE PORT',
 		dst_port: 'DESTINATION PORT',
@@ -108,6 +119,10 @@ function selectEvent(event) {
 		process: 'PROCESS',
 		suricata_severity: 'SEVERITY',
 		zeek_service: 'SERVICE',
+		score: 'THREAT SCORE',
+		priority: 'PRIORITY',
+		reason: 'TRIAGE REASON',
+		is_critical: 'CRITICAL ALERT'
 	}
 
 	for (const [field, label] of Object.entries(fieldLabels)) {
@@ -199,78 +214,77 @@ function renderAudit(events) {
 // ============================================================
 // Fetching events from backend
 // ============================================================
-async function fetchEvents(streamName) {
-	const response = await fetch(`/api/events?stream=${encodeURIComponent(streamName)}&limit=${EVENT_LIMIT}`)
-	if (!response.ok) {
-		const body = await response.json().catch(() => ({}))
-		throw new Error(body.detail || `Backend returned HTTP ${response.status}`)
-	}
-
-	const result = await response.json()
-	return result.events.map((event) => ({ ...event, stream: streamName }))
-}
-
 async function loadEvents() {
-	if (isLoading)
-		return
+    if (isLoading)
+        return
 
-	isLoading = true
-	activityStatus.textContent = 'Loading live activity…'
-	auditStatus.textContent = 'Loading JSON and native audit streams…'
+    isLoading = true
+    activityStatus.textContent = 'Loading live activity…'
+    auditStatus.textContent = 'Loading JSON and native audit streams…'
 
-	const [correlatedResult, nativeResult] = await Promise.allSettled([
-		fetchEvents('correlated'),
-		fetchEvents('native')
-	])
-	isLoading = false
+    const [correlatedResult, nativeResult, triagedResult] = await Promise.allSettled([
+        fetchEvents('correlated'),
+        fetchEvents('native'),
+        fetchEvents('triaged')
+    ])
+    isLoading = false
 
-	const errors = []
-	const correlatedEvents = correlatedResult.status === 'fulfilled' ? correlatedResult.value : []
-	const nativeEvents = nativeResult.status === 'fulfilled' ? nativeResult.value : []
+    const errors = []
+    const correlatedEvents = correlatedResult.status === 'fulfilled' ? correlatedResult.value : []
+    const nativeEvents = nativeResult.status === 'fulfilled' ? nativeResult.value : []
+    const triagedEvents = triagedResult.status === 'fulfilled' ? triagedResult.value : []
 
-	if (correlatedResult.status === 'rejected')
-		errors.push(`JSON stream: ${correlatedResult.reason.message}`)
+    if (correlatedResult.status === 'rejected')
+        errors.push(`JSON stream: ${correlatedResult.reason.message}`)
 
-	if (nativeResult.status === 'rejected')
-		errors.push(`Native stream: ${nativeResult.reason.message}`)
+    if (nativeResult.status === 'rejected')
+        errors.push(`Native stream: ${nativeResult.reason.message}`)
 
-	// Order by descending time
-	activityEvents = [...correlatedEvents].sort((first, second) => {
-		return eventTimestamp(second) - eventTimestamp(first)
-	})
-	const auditEvents = [...correlatedEvents, ...nativeEvents].sort((first, second) => {
-		return eventTimestamp(second) - eventTimestamp(first)
-	})
+    if (triagedResult.status === 'rejected')
+        errors.push(`Triaged stream: ${triagedResult.reason.message}`)
 
-	renderActivity()
-	renderAudit(auditEvents)
+    // Order triaged events by descending time for Live Activity
+    activityEvents = [...triagedEvents].sort((first, second) => {
+        return eventTimestamp(second) - eventTimestamp(first)
+    })
 
-	if (selectedEvent) {
-		const refreshedEvent = auditEvents.find((event) => (
-			event.stream === selectedEvent.stream &&
-			eventTime(event) === eventTime(selectedEvent) &&
-			auditActivity(event) === auditActivity(selectedEvent)
-		))
-		if (refreshedEvent)
-			selectEvent(refreshedEvent)
-		else {
-			selectedEvent = null
-			reviewContent.hidden = true
-			reviewActions.hidden = true
-			reviewSource.textContent = ''
-			reviewTime.textContent = ''
-			renderActivity()
-		}
-	}
+    // Keep correlated and native events in the Audit Log
+    const auditEvents = [...correlatedEvents, ...nativeEvents].sort((first, second) => {
+        return eventTimestamp(second) - eventTimestamp(first)
+    })
 
-	if (errors.length > 0) {
-		activityStatus.textContent = errors.join(' · ')
-		auditStatus.textContent = errors.join(' · ')
-	} else {
-		activityStatus.textContent = `Live activity updated ${new Date().toLocaleTimeString()}`
-		auditStatus.textContent = `Showing ${correlatedEvents.length} JSON and ${nativeEvents.length} native events · Updated ${new Date().toLocaleTimeString()}`
-	}
+    renderActivity()
+    renderAudit(auditEvents)
+
+    // Preserve the selected event when data refreshes
+    if (selectedEvent) {
+        const refreshedEvent = [...activityEvents, ...auditEvents].find((event) => (
+            event.stream === selectedEvent.stream &&
+            eventTime(event) === eventTime(selectedEvent) &&
+            auditActivity(event) === auditActivity(selectedEvent)
+        ))
+
+        if (refreshedEvent)
+            selectEvent(refreshedEvent)
+        else {
+            selectedEvent = null
+            reviewContent.hidden = true
+            reviewActions.hidden = true
+            reviewSource.textContent = ''
+            reviewTime.textContent = ''
+            renderActivity()
+        }
+    }
+
+    if (errors.length > 0) {
+        activityStatus.textContent = errors.join(' · ')
+        auditStatus.textContent = errors.join(' · ')
+    } else {
+        activityStatus.textContent = `Live activity updated ${new Date().toLocaleTimeString()}`
+        auditStatus.textContent = `Showing ${correlatedEvents.length} JSON and ${nativeEvents.length} native events · Updated ${new Date().toLocaleTimeString()}`
+    }
 }
+
 
 
 // ============================================================
