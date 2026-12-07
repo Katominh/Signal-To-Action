@@ -5,7 +5,7 @@ import re
 def parse_auth_line(line):
     """Parse a single syslog line from auth.log into the native-event schema."""
     match = re.match(
-        r"^(?P<month>[A-Z][a-z]{2}) (?P<day>\d{1,2}) (?P<time>\d{2}:\d{2}:\d{2}) (?P<hostname>\S+) +(?P<process>\S+)\[(?P<pid>\d+)\]: (?P<message>[^\r\n]*)$",
+        r"^(?P<month>[A-Z][a-z]{2})\s+(?P<day>\d{1,2})\s+(?P<time>\d{2}:\d{2}:\d{2})\s+(?P<hostname>\S+)\s+(?P<process>\S+)\[(?P<pid>\d+)\]:\s+(?P<message>[^\r\n]*)$",
         line
     )
     if not match:
