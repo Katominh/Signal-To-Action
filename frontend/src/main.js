@@ -402,9 +402,29 @@ function eventTimestamp(event) {
     return timestamp
 }
 
+
+/**
+ * Returns a descriptive title for a security event.
+ */
 function eventTitle(event) {
-    return event.suricata_signature || event.action || event.record_type || 'Security event'
+    if (event.suricata_signature)
+        return event.suricata_signature
+
+    if (event.action)
+        return event.action
+
+    if (event.record_type)
+        return event.record_type
+
+    if (event.reason)
+        return event.reason
+
+    if (event.source)
+        return `${event.source.toUpperCase()} alert`
+
+    return 'Security event'
 }
+
 
 function eventSummary(event) {
     const sourceIp = event.src_ip || event.source_ip
