@@ -7,19 +7,19 @@ import json
 import ipaddress
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 # makes directory for signal-to-action
 DIR = Path("/var/lib/signal-to-action")
 
+# list which events from events.json have been handled
+HANDLED = set()
+# One hour is the ip block time limit
+TIME_LIMIT = 3600
+
 # File of currently blocked ip's
-BLOCKLIST = Path("blocklist.txt")
-# checks if the blocklist file exists and creates one if not
-if not BLOCKLIST.is_file():
-    BLOCKLIST.touch()
-    print("blocklist file created")
-else:
-    print("previous blocklist file loaded")
+BLOCKLIST = DIR/"blocklist.txt"
 
 # List of IPs that must never be blocked (add ips after)
 ALLOWLIST = []
@@ -30,7 +30,7 @@ def makeDirectory():
         DIR.mkdir(parents=True, exist_ok=True)
         BLOCKLIST.touch(exist_ok=True)
     except PermissionError:
-        sys.exit("Need root (run with sudo)")
+        sys.exit("Need root (sudo)")
 
 # process JSON file information
 def process_JSON(path="events.json"):
@@ -46,6 +46,15 @@ def process_JSON(path="events.json"):
         # filter events to be blocked by "is_critical"
         if not event.get("is_critical"):
             continue
+
+        # check if event has been handled already
+        # idk how the events will be listed in the json
+        # if they delete of stay (dont want to rehandle same events)
+        current_event = (event.get("time_utc"), event.get("src_ip"), event.get("dst_port"))
+        if current_event in HANDLED:
+            continue
+        # else add curent event to HAndled events
+        HANDLED.add(current_event)
         block_ip(event.get("src_ip"), event.get("dst_port"), event.get("protocol"))
     return True
 
@@ -93,17 +102,69 @@ def block_ip(src_ip, dst_port, protocol, save=True):
         # append the ip of created block to the BLOCKLIST
         with BLOCKLIST.open("a") as f:
             # type error fix
-            f.write(f"{ip} {port} {protocol}\n")
+            f.write(f"{ip} {port} {protocol} {int(time.time())}\n")
     return True
+
+# method to remove a block rule used by block_time_expire
+def remove_block(ip, port, protocol):
+    try:
+        ip = str(ipaddress.ip_address(ip))
+        port = int(port)
+        protocol = str(protocol).lower()
+    except (ValueError, TypeError):
+        return False
+
+    rule = ["INPUT", "-s", ip, "-p", protocol, "--dport", str(port), "-j", "DROP"]
+
+    # check rule exists
+    if subprocess.run(["iptables", "-C", *rule], capture_output=True).returncode == 0:
+        # remove iptable rule if exists
+        run = subprocess.run(["iptables", "-D", *rule], capture_output=True, text=True)
+        if run.returncode != 0:
+            print(f"there was an error: {run.stderr.strip()}")
+            return False
+
+    # list to hold all rule input lines aside from the removed rule
+    new_block_list = []
+    # Remove rule input line from block list by rewriting everything but that one
+    for line in BLOCKLIST.read_text().splitlines():
+        inputs = line.split()
+        # if the ip, port, and protocol match the removed block don't rewrite to file
+        if len(inputs) == 4 and inputs[0] == ip and inputs[1] == str(port) and inputs[2] == protocol:
+            continue
+        new_block_list.append(line)
+    # Rewrite everything to BLOCKLIST,
+    # adding a \n for every line written to separate inputs
+    BLOCKLIST.write_text("".join(line + "\n" for line in new_block_list))
+    return True
+
+
+# method to delete blocks based on time expiry
+def block_time_expire():
+    current_time = time.time()
+
+    for line in BLOCKLIST.read_text().splitlines():
+        inputs = line.split()
+        if len(inputs) != 4:
+            continue
+        ip, port, protocol, block_time = inputs
+        try:
+            age = current_time - float(block_time)
+        except ValueError:
+            continue
+        # if the time limit of 1 hour is reached for a blocked ip,
+        # remove the rule from the ip table
+        if age >= TIME_LIMIT:
+            remove_block(ip, port, protocol)
 
 # reload blocklist/iptable rules when restarted
 def reload_blocklist():
     for line in BLOCKLIST.read_text().splitlines():
         inputs = line.split()
         # skip inncorrect inputes
-        if len(inputs) != 3:
+        if len(inputs) != 4:
             continue
-        ip, port, protocol = inputs
+        ip, port, protocol, block_time = inputs
         block_ip(ip, port, protocol, save=False)
 
 # def ping_limit based on assignment 6
@@ -148,6 +209,10 @@ def ping_limit(rate="1/second", burst=5):
 # next block any new events
 if __name__ == "__main__":
     makeDirectory()
+    block_time_expire()
     reload_blocklist()
     ping_limit()
-    process_JSON()
+    while True:
+        process_JSON()
+        block_time_expire()
+        time.sleep(1)
