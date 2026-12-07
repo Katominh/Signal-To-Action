@@ -166,10 +166,26 @@ def block_ip(src_ip, dst_port, protocol, save=True):
 
     #prevent rewriting rules when reloading blocklist
     if save:
-        # append the ip of created block to the BLOCKLIST
-        with BLOCKLIST.open("a") as f:
-            # type error fix
-            f.write(f"{ip} {port} {protocol} {int(time.time())}\n")
+        try:
+            # Save the newly created firewall rule.
+            with BLOCKLIST.open("a") as f:
+                f.write(f"{ip} {port} {protocol} {int(time.time())}\n")
+
+        except OSError as e:
+            print(f"Could not save firewall block: {e}")
+
+            # Undo the new rule if saving fails.
+            rollback = subprocess.run(
+                ["iptables", "-D", *ip_rule],
+                capture_output=True,
+                text=True
+            )
+
+            if rollback.returncode != 0:
+                print(f"Could not undo firewall block: {rollback.stderr.strip()}")
+
+            return False
+
     return True
 
 # method to remove a block rule used by block_time_expire
@@ -193,6 +209,23 @@ def remove_block(ip, port, protocol):
         return False
 
     rule = ["INPUT", "-s", ip, "-p", protocol, "--dport", str(port), "-j", "DROP"]
+    # Only remove firewall rules tracked by Stage 3.
+    tracked = False
+
+    for line in BLOCKLIST.read_text().splitlines():
+        inputs = line.split()
+
+        if (
+            len(inputs) == 4
+            and inputs[0] == ip
+            and inputs[1] == str(port)
+            and inputs[2] == protocol
+        ):
+            tracked = True
+            break
+
+    if not tracked:
+        return False
 
     # check rule exists
     if subprocess.run(["iptables", "-C", *rule], capture_output=True).returncode == 0:
