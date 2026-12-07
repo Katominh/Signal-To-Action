@@ -27,8 +27,14 @@ def normalizeNative(event):
 
     event["suricata_severity"] = 2 if result in ("failure", "failed") else 3
 
+    # Identify SSH events and assign their destination port and protocol.
     process = str(event.get("process") or "").lower()
-    event["dst_port"] = 22 if "ssh" in process else 0
+
+    if "ssh" in process:
+        event["dst_port"] = 22
+        event["protocol"] = "tcp"
+    else:
+        event["dst_port"] = 0
 
     return event
 

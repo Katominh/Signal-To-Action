@@ -20,9 +20,14 @@ TIME_LIMIT = 3600
 
 # File of currently blocked ip's
 BLOCKLIST = DIR/"blocklist.txt"
+# File of previously handled events
+HANDLED_FILE = DIR / "handled_events.txt"
 
 # List of IPs that must never be blocked (add ips after)
-ALLOWLIST = []
+ALLOWLIST = [
+    "127.0.0.1",
+    "192.168.220.132"
+]
 
 # make custom iptable rule file path for suricata
 def makeDirectory():
@@ -32,39 +37,101 @@ def makeDirectory():
     except PermissionError:
         sys.exit("Need root (sudo)")
 
+
+def load_handled():
+    """Load previously handled events from disk."""
+    HANDLED.clear()
+
+    if not HANDLED_FILE.exists():
+        return
+
+    # Restore valid event IDs saved during previous executions.
+    with HANDLED_FILE.open("r", encoding="utf-8") as f:
+        for line in f:
+            try:
+                event_id = json.loads(line)
+
+                if not isinstance(event_id, list) or len(event_id) != 4:
+                    continue
+
+                if not all(isinstance(value, (str, int)) for value in event_id):
+                    continue
+
+                HANDLED.add(tuple(event_id))
+
+            except (json.JSONDecodeError, TypeError):
+                continue
+
+
+def save_handled(event_id):
+    """Save a successfully handled event to disk."""
+    with HANDLED_FILE.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(event_id) + "\n")
+
+
 # process JSON file information
-def process_JSON(path="events.json"):
+def process_JSON(path="critical_events.jsonl"):
+    """Read critical alerts from Stage 2 and process new events."""
     try:
-        json_data = json.loads(Path(path).read_text())
-    except (FileNotFoundError, json.JSONDecodeError) as e:
-        print(f"could not read {path}: (error: {e})")
+        with open(path, "r", encoding="utf-8") as f:
+            lines = f.readlines()
+    except FileNotFoundError:
+        print(f"Could not find {path}")
         return False
 
-    # list of events need to be accepted or only one?
-    events = json_data if isinstance(json_data, list) else [json_data]
-    for event in events:
-        # filter events to be blocked by "is_critical"
+    for line in lines:
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+
+        # Only process critical events.
         if not event.get("is_critical"):
             continue
 
-        # check if event has been handled already
-        # idk how the events will be listed in the json
-        # if they delete of stay (dont want to rehandle same events)
-        current_event = (event.get("time_utc"), event.get("src_ip"), event.get("dst_port"))
+        # Skip events already handled during this execution.
+        # Identify events using their timestamp, source, port, and protocol.
+        current_event = (
+            event.get("time_utc"),
+            event.get("src_ip"),
+            event.get("dst_port"),
+            event.get("protocol")
+        )
+
         if current_event in HANDLED:
             continue
-        # else add curent event to HAndled events
-        HANDLED.add(current_event)
-        block_ip(event.get("src_ip"), event.get("dst_port"), event.get("protocol"))
+
+        # Block the source IP and record successful actions.
+        # Block the source IP and save successfully handled events.
+        if block_ip(
+            event.get("src_ip"),
+            event.get("dst_port"),
+            event.get("protocol")
+        ):
+            HANDLED.add(current_event)
+            save_handled(current_event)
+
     return True
 
 # Block ip function
 def block_ip(src_ip, dst_port, protocol, save=True):
     # check ip address is valid
     try:
-        ip = str(ipaddress.ip_address(src_ip))
+        address = ipaddress.ip_address(src_ip)
+        ip = str(address)
         port = int(dst_port)
     except (ValueError, TypeError):
+        return False
+    # Only IPv4 addresses are supported by iptables.
+    if address.version != 4:
+        return False
+
+    # Reject unspecified, multicast, and reserved addresses.
+    if (
+        address.is_unspecified
+        or address.is_multicast
+        or address.is_reserved
+    ):
         return False
 
     # check if ip is in the ALLOWLIST
@@ -107,11 +174,22 @@ def block_ip(src_ip, dst_port, protocol, save=True):
 
 # method to remove a block rule used by block_time_expire
 def remove_block(ip, port, protocol):
+    """Remove an existing IPv4 firewall block."""
     try:
-        ip = str(ipaddress.ip_address(ip))
+        address = ipaddress.ip_address(ip)
+        ip = str(address)
         port = int(port)
         protocol = str(protocol).lower()
     except (ValueError, TypeError):
+        return False
+
+    # Reject IPv6 and unsafe IP addresses.
+    if (
+        address.version != 4
+        or address.is_unspecified
+        or address.is_multicast
+        or address.is_reserved
+    ):
         return False
 
     rule = ["INPUT", "-s", ip, "-p", protocol, "--dport", str(port), "-j", "DROP"]
@@ -209,9 +287,13 @@ def ping_limit(rate="1/second", burst=5):
 # next block any new events
 if __name__ == "__main__":
     makeDirectory()
+
+    # Restore previously handled events and firewall rules.
+    load_handled()
     block_time_expire()
     reload_blocklist()
     ping_limit()
+
     while True:
         process_JSON()
         block_time_expire()

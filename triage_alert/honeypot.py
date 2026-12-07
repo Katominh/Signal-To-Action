@@ -37,6 +37,7 @@ def logEvent(src_ip, src_port, method, path, body):
         "src_ip": src_ip,
         "src_port": src_port,
         "dst_port": PORT,
+        "protocol": "tcp",
         "method": method,
         "path": path,
         "data": body
@@ -58,6 +59,7 @@ def logEvent(src_ip, src_port, method, path, body):
             "src_port": src_port,
             "dst_ip": "0.0.0.0",
             "dst_port": PORT,
+            "protocol": "tcp",
             "suricata_severity": 1,
             "event_type": "honeypot"
         }
