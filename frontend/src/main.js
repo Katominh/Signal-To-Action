@@ -214,6 +214,21 @@ function renderAudit(events) {
 // ============================================================
 // Fetching events from backend
 // ============================================================
+/**
+ * Fetches recent events from the selected API stream.
+ */
+async function fetchEvents(streamName) {
+    const response = await fetch(`/api/events?stream=${encodeURIComponent(streamName)}&limit=${EVENT_LIMIT}`)
+
+    if (!response.ok) {
+        const body = await response.json().catch(() => ({}))
+        throw new Error(body.detail || `Backend returned HTTP ${response.status}`)
+    }
+
+    const result = await response.json()
+    return result.events.map((event) => ({ ...event, stream: streamName }))
+}
+
 async function loadEvents() {
     if (isLoading)
         return
