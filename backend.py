@@ -60,7 +60,10 @@ def health() -> dict[str, str]:
 
 
 @app.get("/api/events")
-def get_events(stream = Query(default="correlated"), limit = Query(default=100, ge=1, le=1000)):
+def get_events(
+    stream: str = Query(default="correlated"),
+    limit: int = Query(default=100, ge=1, le=1000)
+):
     """Return recent events from the selected stream."""
     events = read_events(stream, limit)
 
