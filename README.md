@@ -198,6 +198,8 @@
             sudo setfacl -m u:$(whoami):r /var/log/suricata/eve.json
         - verify access
             python -c "open('/var/log/suricata/eve.json').close(); print('Suricata access successful')"
+    - install pytest in your .venv
+        python -m pip install pytest
 
 - Run the STA system
     - check for existing monitoring output

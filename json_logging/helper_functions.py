@@ -4,6 +4,7 @@ from datetime import datetime
 import json
 import logging
 import re
+import os
 
 logger = logging.getLogger(__name__)
 OFFSET_F = "./offsets.txt"
@@ -89,6 +90,13 @@ def read_new_json(path, offset):
 
     try:
         with open(path, encoding="utf-8") as file:
+            file_size = os.fstat(file.fileno()).st_size
+
+            # Reset the offset if the log file has been truncated.
+            if offset > file_size:
+                offset = 0
+                new_offset = 0
+
             file.seek(offset)
 
             while True:
@@ -124,12 +132,19 @@ def read_new_json(path, offset):
 
 
 def read_new_txt(path, offset):
-    """Read complete lines from auth.log and  beginning at a byte offset."""
+    """Read complete lines from auth.log and audit.log beginning at a byte offset."""
     lines = []
     new_offset = offset
 
     try:
         with open(path, encoding="utf-8") as file:
+            file_size = os.fstat(file.fileno()).st_size
+
+            # Reset the offset if the log file has been truncated.
+            if offset > file_size:
+                offset = 0
+                new_offset = 0
+
             file.seek(offset)
 
             while True:
@@ -145,7 +160,7 @@ def read_new_txt(path, offset):
 
                 lines.append(line.rstrip("\n"))
                 new_offset = file.tell()
-    
+
     except FileNotFoundError:
         yield [], offset
         return
