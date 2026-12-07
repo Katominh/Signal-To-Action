@@ -52,7 +52,7 @@
       </header>
 
       <!-- Dashboard layout -->
-      <div class="mx-auto grid min-h-[calc(100vh-72px)] max-w-[1600px] grid-rows-[400px_240px_minmax(300px,1fr)] gap-4 p-4 sm:p-6 lg:p-7">
+      <div class="mx-auto grid min-h-[calc(100vh-72px)] max-w-[1600px] grid-rows-[400px_240px_240px_minmax(300px,1fr)] gap-4 p-4 sm:p-6 lg:p-7">
 
         <!-- Live Activity and Review -->
         <section class="grid min-h-0 gap-4 lg:grid-cols-[minmax(340px,0.82fr)_minmax(520px,1.18fr)]">
@@ -131,6 +131,36 @@
             <p id="critical-status" class="py-2 text-xs text-[#89948e]" role="status">Loading critical alerts…</p>
             <div id="critical-list" class="space-y-2"></div>
             <p id="critical-empty" class="py-5 text-center text-xs text-[#89948e]" hidden>No critical alerts are available.</p>
+          </div>
+        </section>
+
+        <!-- Stage 3: Tracked blocked IPs -->
+        <section class="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-[#dfe4e1] bg-white shadow-[0_2px_14px_rgba(24,47,35,0.04)]">
+          <div class="flex items-center justify-between border-b border-[#e7ebe8] px-5 py-4 sm:px-6">
+            <div>
+              <div class="flex items-center gap-2">
+                <svg class="size-[17px] fill-none stroke-[#347353] stroke-[1.8]">
+                  <use href="#icon-shield"/>
+                </svg>
+                <h2 class="text-sm font-semibold">Blocked IPs</h2>
+              </div>
+              <p class="mt-1 text-[11px] text-[#849089]">
+                Active blocks tracked by automated response
+              </p>
+            </div>
+            <span id="blocked-count" class="rounded-full bg-[#edf6f0] px-2.5 py-1 text-[11px] font-semibold text-[#347353]">
+              Loading…
+            </span>
+          </div>
+
+          <div class="min-h-0 flex-1 overflow-y-auto px-5 py-3 sm:px-6">
+            <p id="blocked-status" class="py-2 text-xs text-[#89948e]" role="status">
+              Loading tracked blocks…
+            </p>
+            <div id="blocked-list" class="space-y-2"></div>
+            <p id="blocked-empty" class="py-5 text-center text-xs text-[#89948e]" hidden>
+              No tracked blocks.
+            </p>
           </div>
         </section>
 

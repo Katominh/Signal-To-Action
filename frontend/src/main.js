@@ -34,6 +34,12 @@ const criticalStatus = document.querySelector('#critical-status')
 const criticalList = document.querySelector('#critical-list')
 const criticalEmpty = document.querySelector('#critical-empty')
 
+// Blocked IPs IDs
+const blockedCount = document.querySelector('#blocked-count')
+const blockedStatus = document.querySelector('#blocked-status')
+const blockedList = document.querySelector('#blocked-list')
+const blockedEmpty = document.querySelector('#blocked-empty')
+
 
 // ============================================================
 // Render Live Activity
@@ -265,6 +271,44 @@ function renderCritical(events) {
 
 
 // ============================================================
+// Render Blocked IPs
+// ============================================================
+function renderBlockedIPs(blocks) {
+    if (!blockedList)
+        return
+
+    blockedList.replaceChildren()
+    blockedCount.textContent = `${blocks.length} blocks`
+    blockedEmpty.hidden = blocks.length > 0
+
+    for (const block of blocks) {
+        const item = document.createElement('div')
+        item.className = 'flex items-center justify-between gap-4 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3'
+
+        const content = document.createElement('div')
+        content.className = 'min-w-0'
+
+        const ip = document.createElement('p')
+        ip.className = 'text-sm font-semibold text-[#26372e]'
+        ip.textContent = block.ip
+
+        const details = document.createElement('p')
+        details.className = 'mt-1 text-xs text-[#748078]'
+        details.textContent = `Port: ${block.port} · Protocol: ${block.protocol?.toUpperCase() || 'Unknown'}`
+
+        content.append(ip, details)
+
+        const expiration = document.createElement('span')
+        expiration.className = 'shrink-0 text-xs text-[#748078]'
+        expiration.textContent = `Expires: ${formatTime(block.expires_at)}`
+
+        item.append(content, expiration)
+        blockedList.append(item)
+    }
+}
+
+
+// ============================================================
 // Fetch events from FastAPI
 // ============================================================
 async function fetchEvents(streamName) {
@@ -280,6 +324,20 @@ async function fetchEvents(streamName) {
 }
 
 
+// Fetch tracked firewall blocks from Stage 3
+async function fetchBlockedIPs() {
+    const response = await fetch('/api/blocked-ips')
+
+    if (!response.ok) {
+        const body = await response.json().catch(() => ({}))
+        throw new Error(body.detail || `Backend returned HTTP ${response.status}`)
+    }
+
+    const result = await response.json()
+    return result.blocks
+}
+
+
 // ============================================================
 // Load and refresh all event streams
 // ============================================================
@@ -292,11 +350,21 @@ async function loadEvents() {
     auditStatus.textContent = 'Loading JSON and native audit streams…'
     criticalStatus.textContent = 'Loading critical alerts…'
 
-    const [correlatedResult, nativeResult, triagedResult, criticalResult] = await Promise.allSettled([
+    if (blockedStatus)
+        blockedStatus.textContent = 'Loading tracked blocks…'
+
+    const [
+        correlatedResult,
+        nativeResult,
+        triagedResult,
+        criticalResult,
+        blockedResult
+    ] = await Promise.allSettled([
         fetchEvents('correlated'),
         fetchEvents('native'),
         fetchEvents('triaged'),
-        fetchEvents('critical')
+        fetchEvents('critical'),
+        fetchBlockedIPs()
     ])
 
     isLoading = false
@@ -337,6 +405,17 @@ async function loadEvents() {
     renderActivity()
     renderCritical(sortedCriticalEvents)
     renderAudit(auditEvents)
+
+    // Display tracked Stage 3 blocks
+    if (blockedResult.status === 'fulfilled') {
+        renderBlockedIPs(blockedResult.value)
+
+        if (blockedStatus)
+            blockedStatus.textContent = `Tracked blocks updated ${new Date().toLocaleTimeString()}`
+    } else {
+        if (blockedStatus)
+            blockedStatus.textContent = `Unable to load tracked blocks: ${blockedResult.reason.message}`
+    }
 
     // Preserve event selection during refresh
     if (selectedEvent) {
