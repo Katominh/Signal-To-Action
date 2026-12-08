@@ -179,16 +179,56 @@ def manual_block(request: FirewallRequest):
 
 @app.post("/api/unblock")
 def manual_unblock(request: FirewallRequest):
-    """Remove a Stage 3 firewall block."""
-    if not remove_block(request.ip, request.port, request.protocol):
+    """Request a firewall unblock through privileged Stage 3."""
+    request_dir = Path("/var/lib/signal-to-action/unblock_requests")
+    result_dir = Path("/var/lib/signal-to-action/unblock_results")
+
+    request_id = f"{uuid.uuid4().hex}.json"
+    request_file = request_dir / request_id
+    result_file = result_dir / request_id
+
+    # Submit the request atomically to Stage 3.
+    try:
+        request_dir.mkdir(parents=True, exist_ok=True)
+
+        temporary_file = request_dir / f"{request_id}.tmp"
+        temporary_file.write_text(json.dumps(request.model_dump()))
+        temporary_file.replace(request_file)
+
+    except OSError:
         raise HTTPException(
-            status_code=400,
-            detail="Unable to remove block."
+            status_code=500,
+            detail="Unable to submit unblock request."
         )
 
-    save_review_action("unblock", request.model_dump())
+    # Wait for Stage 3 to process the request.
+    for _ in range(50):
+        if result_file.exists():
+            try:
+                result = json.loads(result_file.read_text())
+                result_file.unlink()
+            except (OSError, ValueError):
+                raise HTTPException(
+                    status_code=500,
+                    detail="Unable to read Stage 3 response."
+                )
 
-    return {"status": "unblocked"}
+            if not result.get("success"):
+                raise HTTPException(
+                    status_code=400,
+                    detail="Stage 3 could not remove the firewall block."
+                )
+
+            save_review_action("unblock", request.model_dump())
+
+            return {"status": "unblocked"}
+
+        time.sleep(0.1)
+
+    raise HTTPException(
+        status_code=504,
+        detail="Stage 3 did not respond to the unblock request."
+    )
 
 
 @app.post("/api/accept")

@@ -217,12 +217,14 @@ def remove_block(ip, port, protocol):
     except (ValueError, TypeError):
         return False
 
-    # Reject IPv6 and unsafe IP addresses.
+    # Reject invalid addresses, ports, and protocols.
     if (
         address.version != 4
         or address.is_unspecified
         or address.is_multicast
         or address.is_reserved
+        or not (1 <= port <= 65535)
+        or protocol not in ("tcp", "udp")
     ):
         return False
 
@@ -234,10 +236,16 @@ def remove_block(ip, port, protocol):
         "-j", "DROP"
     ]
 
-    # Only remove rules tracked by Stage 3.
+    # Only remove firewall rules tracked by Stage 3.
     tracked = False
 
-    for line in BLOCKLIST.read_text().splitlines():
+    try:
+        lines = BLOCKLIST.read_text().splitlines()
+    except OSError as error:
+        print(f"Unable to read blocklist: {error}")
+        return False
+
+    for line in lines:
         inputs = line.split()
 
         if (
@@ -252,26 +260,32 @@ def remove_block(ip, port, protocol):
     if not tracked:
         return False
 
-    # Remove the firewall rule if it exists.
-    if subprocess.run(
+    # Verify the firewall rule exists before removing it.
+    check = subprocess.run(
         ["iptables", "-C", *rule],
-        capture_output=True
-    ).returncode == 0:
+        capture_output=True,
+        text=True
+    )
 
-        run = subprocess.run(
-            ["iptables", "-D", *rule],
-            capture_output=True,
-            text=True
-        )
+    if check.returncode != 0:
+        print(f"Unable to verify firewall rule: {check.stderr.strip()}")
+        return False
 
-        if run.returncode != 0:
-            print(f"There was an error: {run.stderr.strip()}")
-            return False
+    # Remove the firewall rule.
+    run = subprocess.run(
+        ["iptables", "-D", *rule],
+        capture_output=True,
+        text=True
+    )
 
-    # Remove the corresponding entry from the blocklist.
+    if run.returncode != 0:
+        print(f"Unable to remove firewall rule: {run.stderr.strip()}")
+        return False
+
+    # Update the blocklist only after successful firewall removal.
     new_block_list = []
 
-    for line in BLOCKLIST.read_text().splitlines():
+    for line in lines:
         inputs = line.split()
 
         if (
@@ -284,9 +298,13 @@ def remove_block(ip, port, protocol):
 
         new_block_list.append(line)
 
-    BLOCKLIST.write_text(
-        "".join(line + "\n" for line in new_block_list)
-    )
+    try:
+        BLOCKLIST.write_text(
+            "".join(line + "\n" for line in new_block_list)
+        )
+    except OSError as error:
+        print(f"Unable to update blocklist: {error}")
+        return False
 
     return True
 
@@ -378,6 +396,40 @@ def ping_limit(rate="1/second", burst=5):
 
     return run("-A", drop_rule)
 
+def process_unblock_requests():
+    """Process dashboard unblock requests using Stage 3 privileges."""
+    request_dir = Path("/var/lib/signal-to-action/unblock_requests")
+    result_dir = Path("/var/lib/signal-to-action/unblock_results")
+
+    request_dir.mkdir(parents=True, exist_ok=True)
+    result_dir.mkdir(parents=True, exist_ok=True)
+
+    for request_file in request_dir.glob("*.json"):
+        try:
+            request = json.loads(request_file.read_text())
+
+            success = remove_block(
+                request["ip"],
+                request["port"],
+                request["protocol"]
+            )
+
+            result = {
+                "success": success,
+                "ip": request["ip"],
+                "port": request["port"],
+                "protocol": request["protocol"]
+            }
+
+            # Write the result for FastAPI to read.
+            result_file = result_dir / request_file.name
+            result_file.write_text(json.dumps(result))
+
+            request_file.unlink()
+
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            print(f"Unblock request error: {error}")
+
 
 if __name__ == "__main__":
     makeDirectory()
@@ -390,8 +442,9 @@ if __name__ == "__main__":
     # Keep the existing ICMP rate limiter.
     ping_limit()
 
-    # Continuously process new critical alerts.
+    # Continuously process alerts and dashboard requests.
     while True:
         process_JSON()
+        process_unblock_requests()
         block_time_expire()
         time.sleep(1)
