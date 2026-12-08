@@ -271,6 +271,99 @@ function renderCritical(events) {
 
 
 // ============================================================
+// Analyst Actions
+// ============================================================
+
+/**
+ * Send analyst actions to the backend.
+ */
+async function sendAction(endpoint, payload) {
+    const response = await fetch(`/api/${endpoint}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    })
+
+    const result = await response.json().catch(() => ({}))
+
+    if (!response.ok)
+        throw new Error(result.detail || `Request failed: ${response.status}`)
+
+    return result
+}
+
+/**
+ * Block or accept the currently selected event.
+ */
+async function handleReviewAction(action, button) {
+    if (!selectedEvent || button.disabled)
+        return
+
+    const event = selectedEvent
+    let payload
+
+    if (action === 'block') {
+        const ip = event.src_ip || event.source_ip
+        const port = Number(event.dst_port)
+        const protocol = String(event.protocol || '').toLowerCase()
+
+        if (
+            !ip ||
+            !Number.isInteger(port) ||
+            port < 1 ||
+            port > 65535 ||
+            !['tcp', 'udp'].includes(protocol)
+        ) {
+            window.alert(
+                'This event needs a source IP, destination port, and TCP/UDP protocol to block.'
+            )
+            return
+        }
+
+        if (!window.confirm(
+            `Block ${ip} on ${protocol.toUpperCase()} port ${port}?`
+        ))
+            return
+
+        payload = { ip, port, protocol }
+    } else {
+        payload = { event }
+    }
+
+    button.disabled = true
+
+    try {
+        await sendAction(action, payload)
+
+        window.alert(
+            action === 'block'
+                ? 'Firewall block added.'
+                : 'Alert accepted and recorded.'
+        )
+
+        await loadEvents()
+    } catch (error) {
+        window.alert(error.message)
+    } finally {
+        button.disabled = false
+    }
+}
+
+// Connect the existing Block and Accept buttons.
+reviewActions?.addEventListener('click', (clickEvent) => {
+    const button = clickEvent.target.closest('button')
+
+    if (!button || !reviewActions.contains(button))
+        return
+
+    const label = button.textContent.trim().toLowerCase()
+
+    if (label === 'block' || label === 'accept')
+        handleReviewAction(label, button)
+})
+
+
+// ============================================================
 // Render Blocked IPs
 // ============================================================
 function renderBlockedIPs(blocks) {
@@ -302,7 +395,39 @@ function renderBlockedIPs(blocks) {
         expiration.className = 'shrink-0 text-xs text-[#748078]'
         expiration.textContent = `Expires: ${formatTime(block.expires_at)}`
 
-        item.append(content, expiration)
+        // Allow analysts to remove tracked firewall blocks.
+        const unblockButton = document.createElement('button')
+        unblockButton.type = 'button'
+        unblockButton.className = 'rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-semibold hover:bg-gray-100'
+        unblockButton.textContent = 'Unblock'
+
+        unblockButton.addEventListener('click', async () => {
+            if (!window.confirm(
+                `Unblock ${block.ip} on ${block.protocol.toUpperCase()} port ${block.port}?`
+            ))
+                return
+
+            unblockButton.disabled = true
+
+            try {
+                await sendAction('unblock', {
+                    ip: block.ip,
+                    port: block.port,
+                    protocol: block.protocol
+                })
+
+                await loadEvents()
+            } catch (error) {
+                window.alert(error.message)
+                unblockButton.disabled = false
+            }
+        })
+
+        const controls = document.createElement('div')
+        controls.className = 'flex shrink-0 items-center gap-3'
+        controls.append(expiration, unblockButton)
+
+        item.append(content, controls)
         blockedList.append(item)
     }
 }
@@ -312,7 +437,9 @@ function renderBlockedIPs(blocks) {
 // Fetch events from FastAPI
 // ============================================================
 async function fetchEvents(streamName) {
-    const response = await fetch(`/api/events?stream=${encodeURIComponent(streamName)}&limit=${EVENT_LIMIT}`)
+    const response = await fetch(
+        `/api/events?stream=${encodeURIComponent(streamName)}&limit=${EVENT_LIMIT}`
+    )
 
     if (!response.ok) {
         const body = await response.json().catch(() => ({}))
@@ -320,11 +447,17 @@ async function fetchEvents(streamName) {
     }
 
     const result = await response.json()
-    return result.events.map((event) => ({ ...event, stream: streamName }))
+
+    return result.events.map((event) => ({
+        ...event,
+        stream: streamName
+    }))
 }
 
 
-// Fetch tracked firewall blocks from Stage 3
+/**
+ * Fetch tracked firewall blocks from Stage 3.
+ */
 async function fetchBlockedIPs() {
     const response = await fetch('/api/blocked-ips')
 
@@ -370,10 +503,18 @@ async function loadEvents() {
     isLoading = false
 
     const errors = []
-    const correlatedEvents = correlatedResult.status === 'fulfilled' ? correlatedResult.value : []
-    const nativeEvents = nativeResult.status === 'fulfilled' ? nativeResult.value : []
-    const triagedEvents = triagedResult.status === 'fulfilled' ? triagedResult.value : []
-    const criticalEvents = criticalResult.status === 'fulfilled' ? criticalResult.value : []
+
+    const correlatedEvents =
+        correlatedResult.status === 'fulfilled' ? correlatedResult.value : []
+
+    const nativeEvents =
+        nativeResult.status === 'fulfilled' ? nativeResult.value : []
+
+    const triagedEvents =
+        triagedResult.status === 'fulfilled' ? triagedResult.value : []
+
+    const criticalEvents =
+        criticalResult.status === 'fulfilled' ? criticalResult.value : []
 
     if (correlatedResult.status === 'rejected')
         errors.push(`JSON stream: ${correlatedResult.reason.message}`)
@@ -387,17 +528,17 @@ async function loadEvents() {
     if (criticalResult.status === 'rejected')
         errors.push(`Critical stream: ${criticalResult.reason.message}`)
 
-    // Live Activity shows triaged events
+    // Live Activity shows triaged events.
     activityEvents = [...triagedEvents].sort((first, second) => {
         return eventTimestamp(second) - eventTimestamp(first)
     })
 
-    // Critical Alerts shows critical events
+    // Critical Alerts shows critical events.
     const sortedCriticalEvents = [...criticalEvents].sort((first, second) => {
         return eventTimestamp(second) - eventTimestamp(first)
     })
 
-    // Audit Log shows correlated and native events
+    // Audit Log shows correlated and native events.
     const auditEvents = [...correlatedEvents, ...nativeEvents].sort((first, second) => {
         return eventTimestamp(second) - eventTimestamp(first)
     })
@@ -406,28 +547,34 @@ async function loadEvents() {
     renderCritical(sortedCriticalEvents)
     renderAudit(auditEvents)
 
-    // Display tracked Stage 3 blocks
+    // Display tracked Stage 3 blocks.
     if (blockedResult.status === 'fulfilled') {
         renderBlockedIPs(blockedResult.value)
 
         if (blockedStatus)
-            blockedStatus.textContent = `Tracked blocks updated ${new Date().toLocaleTimeString()}`
+            blockedStatus.textContent =
+                `Tracked blocks updated ${new Date().toLocaleTimeString()}`
     } else {
         if (blockedStatus)
-            blockedStatus.textContent = `Unable to load tracked blocks: ${blockedResult.reason.message}`
+            blockedStatus.textContent =
+                `Unable to load tracked blocks: ${blockedResult.reason.message}`
     }
 
-    // Preserve event selection during refresh
+    // Preserve event selection during refresh.
     if (selectedEvent) {
-        const refreshedEvent = [...activityEvents, ...sortedCriticalEvents, ...auditEvents].find((event) => (
+        const refreshedEvent = [
+            ...activityEvents,
+            ...sortedCriticalEvents,
+            ...auditEvents
+        ].find((event) => (
             event.stream === selectedEvent.stream &&
             eventTime(event) === eventTime(selectedEvent) &&
             auditActivity(event) === auditActivity(selectedEvent)
         ))
 
-        if (refreshedEvent)
+        if (refreshedEvent) {
             selectEvent(refreshedEvent)
-        else {
+        } else {
             selectedEvent = null
             reviewContent.hidden = true
             reviewActions.hidden = true
@@ -441,14 +588,19 @@ async function loadEvents() {
         activityStatus.textContent = errors.join(' · ')
         auditStatus.textContent = errors.join(' · ')
     } else {
-        activityStatus.textContent = `Live activity updated ${new Date().toLocaleTimeString()}`
-        auditStatus.textContent = `Showing ${correlatedEvents.length} JSON and ${nativeEvents.length} native events · Updated ${new Date().toLocaleTimeString()}`
+        activityStatus.textContent =
+            `Live activity updated ${new Date().toLocaleTimeString()}`
+
+        auditStatus.textContent =
+            `Showing ${correlatedEvents.length} JSON and ${nativeEvents.length} native events · Updated ${new Date().toLocaleTimeString()}`
     }
 
     if (criticalResult.status === 'rejected') {
-        criticalStatus.textContent = `Unable to load critical alerts: ${criticalResult.reason.message}`
+        criticalStatus.textContent =
+            `Unable to load critical alerts: ${criticalResult.reason.message}`
     } else {
-        criticalStatus.textContent = `Critical alerts updated ${new Date().toLocaleTimeString()}`
+        criticalStatus.textContent =
+            `Critical alerts updated ${new Date().toLocaleTimeString()}`
     }
 }
 
@@ -475,6 +627,7 @@ function eventTime(event) {
 
 function eventTimestamp(event) {
     const timestamp = Date.parse(event.time_utc || '')
+
     if (Number.isNaN(timestamp))
         return 0
 
@@ -525,7 +678,11 @@ function eventSummary(event) {
         nativeSummary.push(`Process: ${event.process}`)
 
     const nativeSummaryStr = nativeSummary.join(' ; ')
-    return networkSummary || nativeSummaryStr || event.line || 'Select this event to inspect its fields.'
+
+    return networkSummary ||
+        nativeSummaryStr ||
+        event.line ||
+        'Select this event to inspect its fields.'
 }
 
 function formatTime(value) {
@@ -533,6 +690,7 @@ function formatTime(value) {
         return value
 
     const date = new Date(value)
+
     if (Number.isNaN(date.getTime()))
         return value
 
@@ -552,7 +710,8 @@ function streamName(stream) {
 }
 
 
-// Listen for search and refresh every 5 seconds
+// Listen for search and refresh every 5 seconds.
 searchInput.addEventListener('input', renderActivity)
+
 loadEvents()
 window.setInterval(loadEvents, 5000)

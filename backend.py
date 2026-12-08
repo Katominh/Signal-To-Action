@@ -1,5 +1,5 @@
 
-"""Read scanner output files and make their events available to the frontend."""
+"""Read scanner events and provide API endpoints for analyst actions."""
 
 import json
 import time
@@ -8,11 +8,14 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
+from pydantic import BaseModel, Field
 
-# Get file paths
+from automated_response.automated_blocking import block_ip, remove_block
+
 PROJECT_ROOT = Path(__file__).resolve().parent
 BLOCKLIST_PATH = Path("/var/lib/signal-to-action/blocklist.txt")
 BLOCK_DURATION = 3600
+REVIEW_PATH = PROJECT_ROOT / "review_actions.jsonl"
 
 STREAM_PATHS = {
     "correlated": PROJECT_ROOT / "correlated_events.jsonl",
@@ -25,14 +28,24 @@ STREAM_PATHS = {
 app = FastAPI(title="Signal To Action API")
 
 
+class FirewallRequest(BaseModel):
+    """Details of a firewall rule to add or remove."""
+    ip: str
+    port: int = Field(ge=1, le=65535)
+    protocol: str
+
+
+class AcceptRequest(BaseModel):
+    """Details of an alert accepted by the analyst."""
+    event: dict
+
+
 def read_events(stream, n):
     """Read up to n of the newest events from one JSON file."""
-    # A deque = Double ended queue --> drops the oldest event
     events = deque(maxlen=n)
     event_file_path = STREAM_PATHS[stream]
 
     try:
-        # Store one JSON event on each line
         with event_file_path.open(encoding="utf-8") as event_file:
             for line_number, event_line in enumerate(event_file, start=1):
                 if not event_line.strip():
@@ -43,16 +56,17 @@ def read_events(stream, n):
                 except json.JSONDecodeError as error:
                     raise HTTPException(
                         status_code=500,
-                        detail=f"Invalid JSON in {stream} event stream at line {line_number}",
+                        detail=f"Invalid JSON in {stream} event stream at line {line_number}"
                     ) from error
 
                 if not isinstance(event, dict):
                     raise HTTPException(
                         status_code=500,
-                        detail=f"Expected a JSON object in {stream} event stream at line {line_number}",
+                        detail=f"Expected a JSON object in {stream} event stream at line {line_number}"
                     )
 
                 events.append(event)
+
     except FileNotFoundError:
         return []
 
@@ -65,9 +79,21 @@ def read_events(stream, n):
     return list(events)
 
 
+def save_review_action(action, details):
+    """Record analyst actions for the audit log."""
+    record = {
+        "time_utc": datetime.now(timezone.utc).isoformat(),
+        "action": action,
+        "details": details
+    }
+
+    with REVIEW_PATH.open("a", encoding="utf-8") as file:
+        file.write(json.dumps(record) + "\n")
+
+
 @app.get("/api/health")
 def health() -> dict[str, str]:
-    """Return a simple response to show that the API is running."""
+    """Return API health status."""
     return {"status": "ok"}
 
 
@@ -77,11 +103,12 @@ def get_events(
     limit: int = Query(default=100, ge=1, le=1000)
 ):
     """Return recent events from the selected stream."""
-    events = read_events(stream, limit)
+    if stream not in STREAM_PATHS:
+        raise HTTPException(status_code=400, detail="Invalid event stream")
 
     return {
         "stream": stream,
-        "events": events,
+        "events": read_events(stream, limit)
     }
 
 
@@ -109,7 +136,6 @@ def get_blocked_ips():
 
                 expires_at = blocked_at + BLOCK_DURATION
 
-                # Ignore expired blocks.
                 if expires_at <= current_time:
                     continue
 
@@ -135,3 +161,66 @@ def get_blocked_ips():
         ) from error
 
     return {"blocks": blocks}
+
+
+@app.post("/api/block")
+def manual_block(request: FirewallRequest):
+    """Manually block a source using Stage 3."""
+    if not block_ip(request.ip, request.port, request.protocol):
+        raise HTTPException(
+            status_code=400,
+            detail="Unable to block IP. Check the rule or existing blocks."
+        )
+
+    save_review_action("block", request.model_dump())
+
+    return {"status": "blocked"}
+
+
+@app.post("/api/unblock")
+def manual_unblock(request: FirewallRequest):
+    """Remove a Stage 3 firewall block."""
+    if not remove_block(request.ip, request.port, request.protocol):
+        raise HTTPException(
+            status_code=400,
+            detail="Unable to remove block."
+        )
+
+    save_review_action("unblock", request.model_dump())
+
+    return {"status": "unblocked"}
+
+
+@app.post("/api/accept")
+def accept_alert(request: AcceptRequest):
+    """Record an analyst's decision to accept an alert."""
+    save_review_action("accept", request.event)
+
+    return {"status": "accepted"}
+
+
+@app.get("/api/review-actions")
+def get_review_actions(
+    limit: int = Query(default=100, ge=1, le=1000)
+):
+    """Return recent analyst actions."""
+    actions = deque(maxlen=limit)
+
+    try:
+        with REVIEW_PATH.open(encoding="utf-8") as file:
+            for line in file:
+                try:
+                    actions.append(json.loads(line))
+                except json.JSONDecodeError:
+                    continue
+
+    except FileNotFoundError:
+        return {"actions": []}
+
+    except OSError as error:
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to read review actions"
+        ) from error
+
+    return {"actions": list(actions)}
