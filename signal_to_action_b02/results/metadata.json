@@ -1,0 +1,28 @@
+{
+  "benchmark": "B02 triage-only",
+  "created_utc": "2026-12-08T06:16:39.851863+00:00",
+  "source_file": "/home/ubuntu/Signal-To-Action/triage_alert/triage.py",
+  "scenarios": [
+    "benign",
+    "ssh_failure",
+    "severity_one",
+    "http_alert",
+    "honeypot",
+    "repeated_ssh"
+  ],
+  "batch_sizes": [
+    100,
+    500,
+    1000
+  ],
+  "trials_per_scenario_size": 5,
+  "limitations": [
+    "Synthetic records, not measured real-world detection accuracy",
+    "Expected priority is based on previously reviewed triage rules; mismatches require investigation",
+    "Checks output priority per event; does not evaluate every output field",
+    "Only triageEvent is timed, including Python measurement overhead",
+    "tracemalloc measures Python-managed allocations, not total RAM",
+    "Clears in-memory source-IP counts between independent trials",
+    "Does not invoke run(), read/write application logs, or modify firewall rules"
+  ]
+}

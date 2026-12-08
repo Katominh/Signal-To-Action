@@ -1,0 +1,10 @@
+scenario,batch_size,trials,passed,mean_ms,median_ms,stdev_ms,mean_throughput_events_per_sec,mean_peak_memory_kib
+benign_only,100,5,5,1.5713,1.4735,0.1555,64120.62,117.18
+benign_only,500,5,5,7.6757,7.6877,0.4016,65284.61,544.82
+benign_only,1000,5,5,14.9058,14.6801,0.6048,67175.4,1045.6
+honeypot_critical,100,5,5,1.7678,1.6392,0.2739,58059.54,109.92
+honeypot_critical,500,5,5,8.284,7.8129,1.3621,61588.81,544.25
+honeypot_critical,1000,5,5,14.9827,14.9268,0.3289,66836.01,1046.14
+reverse_honeypot,100,5,5,1.7203,1.6228,0.2374,59474.53,107.9
+reverse_honeypot,500,5,5,7.5788,7.5694,0.2115,66146.99,535.64
+reverse_honeypot,1000,5,5,15.2307,15.2129,0.2325,65734.79,1024.79

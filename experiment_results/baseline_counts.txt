@@ -1,0 +1,5 @@
+   59626 correlated_events.jsonl
+    1860 native_events.jsonl
+   61486 triaged_events.jsonl
+      23 critical_events.jsonl
+  122995 total

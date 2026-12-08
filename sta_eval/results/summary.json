@@ -1,0 +1,117 @@
+{
+  "repository": "/home/ubuntu/Signal-To-Action",
+  "timestamp_utc": "2026-12-08T07:15:15.071268+00:00",
+  "warning": "Synthetic offline evaluation. No live detection-rate or firewall enforcement claims. Correlation pairing depends on schema; inspect raw results.",
+  "summary": [
+    {
+      "component": "correlation",
+      "case": "matched",
+      "trials": 9,
+      "passed": 0,
+      "failed": 9,
+      "median_ms": 3.879,
+      "p95_ms": 23.123,
+      "median_events_per_sec": 220778.33
+    },
+    {
+      "component": "correlation",
+      "case": "missing_zeek",
+      "trials": 9,
+      "passed": 9,
+      "failed": 0,
+      "median_ms": 2.478,
+      "p95_ms": 12.911,
+      "median_events_per_sec": 395213.18
+    },
+    {
+      "component": "correlation",
+      "case": "outside_window",
+      "trials": 9,
+      "passed": 9,
+      "failed": 0,
+      "median_ms": 3.95,
+      "p95_ms": 24.042,
+      "median_events_per_sec": 235121.51
+    },
+    {
+      "component": "correlation",
+      "case": "reverse_direction",
+      "trials": 9,
+      "passed": 0,
+      "failed": 9,
+      "median_ms": 3.957,
+      "p95_ms": 24.157,
+      "median_events_per_sec": 247094.17
+    },
+    {
+      "component": "performance",
+      "case": "triage_scaling",
+      "trials": 20,
+      "passed": 20,
+      "failed": 0,
+      "median_ms": 3.884,
+      "p95_ms": 43.857,
+      "median_events_per_sec": 1443304.46
+    },
+    {
+      "component": "triage",
+      "case": "benign_https_first",
+      "trials": 1,
+      "passed": 1,
+      "failed": 0,
+      "median_ms": 0.005,
+      "p95_ms": 0.005,
+      "median_events_per_sec": 220264.26
+    },
+    {
+      "component": "triage",
+      "case": "benign_https_repeated",
+      "trials": 1,
+      "passed": 0,
+      "failed": 1,
+      "median_ms": 0.014,
+      "p95_ms": 0.014,
+      "median_events_per_sec": 1077818.45
+    },
+    {
+      "component": "triage",
+      "case": "failed_ssh_first",
+      "trials": 1,
+      "passed": 0,
+      "failed": 1,
+      "median_ms": 0.001,
+      "p95_ms": 0.001,
+      "median_events_per_sec": 731529.09
+    },
+    {
+      "component": "triage",
+      "case": "high_severity_alert",
+      "trials": 1,
+      "passed": 0,
+      "failed": 1,
+      "median_ms": 0.002,
+      "p95_ms": 0.002,
+      "median_events_per_sec": 418410.17
+    },
+    {
+      "component": "triage",
+      "case": "honeypot_critical",
+      "trials": 1,
+      "passed": 1,
+      "failed": 0,
+      "median_ms": 0.001,
+      "p95_ms": 0.001,
+      "median_events_per_sec": 1013173.07
+    },
+    {
+      "component": "triage",
+      "case": "severe_alert_critical_expectation",
+      "trials": 1,
+      "passed": 0,
+      "failed": 1,
+      "median_ms": 0.001,
+      "p95_ms": 0.001,
+      "median_events_per_sec": 890471.63
+    }
+  ]
+}

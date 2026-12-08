@@ -1,0 +1,107 @@
+{
+  "type": "bounded live localhost observation",
+  "scope": "honeypot HTTP availability, pipeline file propagation and request latency; not end-to-end response latency or max throughput",
+  "timestamp_utc": "2026-12-08T07:42:01.086688+00:00",
+  "repo": "/home/ubuntu/Signal-To-Action",
+  "batches": [
+    {
+      "batch_size": 5,
+      "duration_s": 1.017,
+      "requests_per_sec": 4.92,
+      "http_successes": 5,
+      "http_errors": 0,
+      "request_p50_ms": 3.352,
+      "request_p95_ms": 5.282,
+      "request_p99_ms": 5.596
+    },
+    {
+      "batch_size": 20,
+      "duration_s": 2.038,
+      "requests_per_sec": 9.81,
+      "http_successes": 20,
+      "http_errors": 0,
+      "request_p50_ms": 1.652,
+      "request_p95_ms": 3.27,
+      "request_p99_ms": 3.524
+    },
+    {
+      "batch_size": 50,
+      "duration_s": 2.559,
+      "requests_per_sec": 19.54,
+      "http_successes": 50,
+      "http_errors": 0,
+      "request_p50_ms": 0.901,
+      "request_p95_ms": 2.06,
+      "request_p99_ms": 2.94
+    }
+  ],
+  "record_counts": {
+    "honeypot_events.jsonl": {
+      "all_new": 75,
+      "matched_by_port": 75
+    },
+    "correlated_events.jsonl": {
+      "all_new": 86,
+      "matched_by_port": 75
+    },
+    "triaged_events.jsonl": {
+      "all_new": 86,
+      "matched_by_port": 75
+    },
+    "critical_events.jsonl": {
+      "all_new": 75,
+      "matched_by_port": 75
+    }
+  },
+  "processes_before": {
+    "json_logging.scan_logs": {
+      "pid": 23116,
+      "rss_kib": 12932,
+      "cpu_ticks": 2495
+    },
+    "triage_alert.triage": {
+      "pid": 23119,
+      "rss_kib": 10484,
+      "cpu_ticks": 903
+    },
+    "automated_blocking.py": {
+      "pid": 23248,
+      "rss_kib": 12312,
+      "cpu_ticks": 1505
+    },
+    "triage_alert.honeypot": {
+      "pid": 25225,
+      "rss_kib": 18012,
+      "cpu_ticks": 149
+    }
+  },
+  "processes_after": {
+    "json_logging.scan_logs": {
+      "pid": 23116,
+      "rss_kib": 12932,
+      "cpu_ticks": 2499
+    },
+    "triage_alert.triage": {
+      "pid": 23119,
+      "rss_kib": 10484,
+      "cpu_ticks": 906
+    },
+    "automated_blocking.py": {
+      "pid": 23248,
+      "rss_kib": 12340,
+      "cpu_ticks": 1507
+    },
+    "triage_alert.honeypot": {
+      "pid": 25225,
+      "rss_kib": 18084,
+      "cpu_ticks": 157
+    }
+  },
+  "caveats": [
+    "Counts include concurrent background events; port matching is heuristic.",
+    "Honeypot may have preexisting hit counts; no clean reset performed.",
+    "No packet enforcement test and no firewall changes.",
+    "HTTP request latency is not detection-to-block latency.",
+    "Only 75 bounded localhost requests; not saturation or maximum throughput."
+  ]
+}

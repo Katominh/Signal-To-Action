@@ -1,0 +1,17 @@
+{"time_utc": "2026-12-08T00:14:50.905302+00:00", "action": "accept", "details": {"time_utc": "2026-12-07T23:31:19Z", "source": "honeypot", "src_ip": "127.0.0.1", "src_port": 52426, "dst_ip": "0.0.0.0", "dst_port": 8080, "protocol": "tcp", "suricata_severity": 1, "event_type": "honeypot", "score": 100, "priority": "critical", "reason": "Honeypot hit threshold reached", "is_critical": true, "stream": "critical"}}
+{"time_utc": "2026-12-08T00:15:09.029292+00:00", "action": "accept", "details": {"time_utc": "2026-12-07T23:31:19Z", "source": "honeypot", "src_ip": "127.0.0.1", "src_port": 52426, "dst_ip": "0.0.0.0", "dst_port": 8080, "protocol": "tcp", "suricata_severity": 1, "event_type": "honeypot", "score": 100, "priority": "critical", "reason": "Honeypot hit threshold reached", "is_critical": true, "stream": "critical"}}
+{"time_utc": "2026-12-08T00:26:37.639764+00:00", "action": "unblock", "details": {"ip": "192.168.220.129", "port": 8080, "protocol": "tcp"}}
+{"time_utc": "2026-12-08T00:41:27.104709+00:00", "action": "unblock", "details": {"ip": "192.168.220.129", "port": 8080, "protocol": "tcp"}}
+{"time_utc": "2026-12-08T00:49:11.210206+00:00", "action": "block", "details": {"ip": "192.168.220.129", "port": 8080, "protocol": "tcp"}}
+{"time_utc": "2026-12-08T00:49:29.381663+00:00", "action": "unblock", "details": {"ip": "192.168.220.129", "port": 8080, "protocol": "tcp"}}
+{"time_utc": "2026-12-08T00:50:28.372202+00:00", "action": "accept", "details": {"time_utc": "2026-12-07T19:07:19Z", "source": "honeypot", "src_ip": "127.0.0.1", "src_port": 48218, "dst_ip": "0.0.0.0", "dst_port": 8080, "suricata_severity": 1, "event_type": "honeypot", "score": 100, "priority": "critical", "reason": "Honeypot hit threshold reached", "is_critical": true, "stream": "critical"}}
+{"time_utc": "2026-12-08T03:20:39.276871+00:00", "action": "unblock", "details": {"ip": "192.168.220.129", "port": 8080, "protocol": "tcp"}}
+{"time_utc": "2026-12-08T03:27:25.971871+00:00", "action": "unblock", "details": {"ip": "192.168.220.129", "port": 8080, "protocol": "tcp"}}
+{"time_utc": "2026-12-08T04:00:42.380860+00:00", "action": "unblock", "details": {"ip": "192.168.220.129", "port": 22, "protocol": "tcp"}}
+{"time_utc": "2026-12-08T04:00:58.414816+00:00", "action": "unblock", "details": {"ip": "192.168.220.129", "port": 22, "protocol": "tcp"}}
+{"time_utc": "2026-12-08T04:17:11.998616+00:00", "action": "unblock", "details": {"ip": "192.168.220.129", "port": 8080, "protocol": "tcp"}}
+{"time_utc": "2026-12-08T04:17:57.087191+00:00", "action": "unblock", "details": {"ip": "192.168.220.129", "port": 8080, "protocol": "tcp"}}
+{"time_utc": "2026-12-08T04:18:06.096380+00:00", "action": "block", "details": {"ip": "192.168.220.129", "port": 8080, "protocol": "tcp"}}
+{"time_utc": "2026-12-08T04:19:02.244954+00:00", "action": "unblock", "details": {"ip": "192.168.220.129", "port": 8080, "protocol": "tcp"}}
+{"time_utc": "2026-12-08T04:44:25.708430+00:00", "action": "unblock", "details": {"ip": "192.168.220.129", "port": 8080, "protocol": "tcp"}}
+{"time_utc": "2026-12-08T04:44:59.863779+00:00", "action": "block", "details": {"ip": "192.168.220.129", "port": 8080, "protocol": "tcp"}}

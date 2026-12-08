@@ -1,0 +1,142 @@
+{
+  "evaluation": "E02 reliability and firewall scan scaling",
+  "timestamp_utc": "2026-12-08T07:27:04.079927+00:00",
+  "limitations": [
+    "Offline synthetic inputs; no actual packet detection or firewall enforcement",
+    "Memory measurement is cumulative peak RSS, not per-trial usage",
+    "Some expected behaviors are proposed requirements, not documented product specifications",
+    "No sustained load or full pipeline throughput measured"
+  ],
+  "summary": [
+    {
+      "component": "firewall",
+      "case": "historical_file_rescan",
+      "size": 100,
+      "trials": 3,
+      "passed": 3,
+      "failed": 0,
+      "median_ms": 0.1145,
+      "max_ms": 0.1153
+    },
+    {
+      "component": "firewall",
+      "case": "historical_file_rescan",
+      "size": 1000,
+      "trials": 3,
+      "passed": 3,
+      "failed": 0,
+      "median_ms": 0.9346,
+      "max_ms": 1.0327
+    },
+    {
+      "component": "firewall",
+      "case": "historical_file_rescan",
+      "size": 10000,
+      "trials": 3,
+      "passed": 3,
+      "failed": 0,
+      "median_ms": 8.6173,
+      "max_ms": 8.685
+    },
+    {
+      "component": "firewall",
+      "case": "historical_file_rescan",
+      "size": 50000,
+      "trials": 3,
+      "passed": 3,
+      "failed": 0,
+      "median_ms": 44.2835,
+      "max_ms": 45.7247
+    },
+    {
+      "component": "firewall",
+      "case": "new_alert_after_history",
+      "size": 1000,
+      "trials": 3,
+      "passed": 3,
+      "failed": 0,
+      "median_ms": 0.8754,
+      "max_ms": 1.0113
+    },
+    {
+      "component": "firewall",
+      "case": "new_alert_after_history",
+      "size": 10000,
+      "trials": 3,
+      "passed": 3,
+      "failed": 0,
+      "median_ms": 8.6828,
+      "max_ms": 9.004
+    },
+    {
+      "component": "firewall",
+      "case": "new_alert_after_history",
+      "size": 50000,
+      "trials": 3,
+      "passed": 3,
+      "failed": 0,
+      "median_ms": 43.9898,
+      "max_ms": 46.3596
+    },
+    {
+      "component": "firewall",
+      "case": "same_second_distinct_alerts",
+      "size": 20,
+      "trials": 1,
+      "passed": 1,
+      "failed": 0,
+      "median_ms": 0.2395,
+      "max_ms": 0.2395
+    },
+    {
+      "component": "log_reader",
+      "case": "append",
+      "size": 1,
+      "trials": 1,
+      "passed": 1,
+      "failed": 0,
+      "median_ms": 0.0351,
+      "max_ms": 0.0351
+    },
+    {
+      "component": "log_reader",
+      "case": "incomplete_last_line",
+      "size": 1,
+      "trials": 1,
+      "passed": 1,
+      "failed": 0,
+      "median_ms": 0.0754,
+      "max_ms": 0.0754
+    },
+    {
+      "component": "log_reader",
+      "case": "initial_read",
+      "size": 100,
+      "trials": 1,
+      "passed": 1,
+      "failed": 0,
+      "median_ms": null,
+      "max_ms": null
+    },
+    {
+      "component": "log_reader",
+      "case": "rotation_new_larger_file",
+      "size": 200,
+      "trials": 1,
+      "passed": 0,
+      "failed": 1,
+      "median_ms": 0.8717,
+      "max_ms": 0.8717
+    },
+    {
+      "component": "log_reader",
+      "case": "truncation",
+      "size": 1,
+      "trials": 1,
+      "passed": 1,
+      "failed": 0,
+      "median_ms": 0.0941,
+      "max_ms": 0.0941
+    }
+  ]
+}

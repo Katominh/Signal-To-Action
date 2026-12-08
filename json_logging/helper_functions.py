@@ -3,10 +3,11 @@
 from datetime import datetime
 import json
 import logging
+import re
+import os
 
 logger = logging.getLogger(__name__)
 OFFSET_F = "./offsets.txt"
-
 
 
 def save_output(path, events):
@@ -89,6 +90,13 @@ def read_new_json(path, offset):
 
     try:
         with open(path, encoding="utf-8") as file:
+            file_size = os.fstat(file.fileno()).st_size
+
+            # Reset the offset if the log file has been truncated.
+            if offset > file_size:
+                offset = 0
+                new_offset = 0
+
             file.seek(offset)
 
             while True:
@@ -124,12 +132,19 @@ def read_new_json(path, offset):
 
 
 def read_new_txt(path, offset):
-    """Read complete lines from auth.log and  beginning at a byte offset."""
+    """Read complete lines from auth.log and audit.log beginning at a byte offset."""
     lines = []
     new_offset = offset
 
     try:
         with open(path, encoding="utf-8") as file:
+            file_size = os.fstat(file.fileno()).st_size
+
+            # Reset the offset if the log file has been truncated.
+            if offset > file_size:
+                offset = 0
+                new_offset = 0
+
             file.seek(offset)
 
             while True:
@@ -145,7 +160,7 @@ def read_new_txt(path, offset):
 
                 lines.append(line.rstrip("\n"))
                 new_offset = file.tell()
-    
+
     except FileNotFoundError:
         yield [], offset
         return
@@ -154,5 +169,16 @@ def read_new_txt(path, offset):
 
 
 def convert_time(iso_time):
-    """Convert an ISO 8601 time str to a datetime object."""
-    return datetime.fromisoformat(iso_time.replace("Z", "+00:00"))
+    """Convert ISO timestamps, including timezone offsets without colons."""
+
+    # Replace UTC notation with a numeric offset.
+    iso_time = iso_time.replace("Z", "+00:00")
+
+    # Normalize offsets such as -0400 to -04:00.
+    iso_time = re.sub(
+        r"([+-]\d{2})(\d{2})$",
+        r"\1:\2",
+        iso_time
+    )
+
+    return datetime.fromisoformat(iso_time)
