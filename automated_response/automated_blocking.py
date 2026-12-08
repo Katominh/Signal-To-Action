@@ -30,7 +30,8 @@ HANDLED_FILE = DIR / "handled_events.txt"
 # List of IPs that must never be blocked
 ALLOWLIST = [
     "127.0.0.1",
-    "192.168.220.132"
+    "192.168.220.132",
+    "192.168.220.2"
 ]
 
 
