@@ -1,0 +1,8 @@
+scenario,trials,passed,mean_ms,median_ms,stdev_ms,mean_peak_memory_kib
+valid_block,5,5,0.2045,0.1846,0.0456,11.45
+duplicate_block,5,5,0.2326,0.2392,0.0179,8.86
+unblock,5,5,0.319,0.2959,0.0471,18.1
+allowlisted_ip,5,5,0.0506,0.0514,0.007,1.87
+invalid_ip,5,5,0.04,0.0296,0.0213,0.56
+invalid_port,5,5,0.0359,0.0348,0.0028,0.73
+invalid_protocol,5,5,0.2115,0.0655,0.2233,0.73

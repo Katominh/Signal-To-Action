@@ -1,0 +1,23 @@
+{
+  "benchmark": "B04 simulated firewall-control",
+  "source_file": "/home/ubuntu/Signal-To-Action/automated_response/automated_blocking.py",
+  "created_utc": "2026-12-08T06:33:19.186098+00:00",
+  "runs_per_scenario": 5,
+  "scenarios": [
+    "valid_block",
+    "duplicate_block",
+    "unblock",
+    "allowlisted_ip",
+    "invalid_ip",
+    "invalid_port",
+    "invalid_protocol"
+  ],
+  "limitations": [
+    "Real automated_blocking.py functions tested with mocked iptables subprocess calls",
+    "No actual firewall commands executed; does not prove live packet blocking",
+    "No end-to-end detection-to-enforcement latency measured",
+    "Only block_ip/remove_block and validation covered; expiration, request queues and polling not covered",
+    "Function return values are not used; filesystem and simulated rules are checked",
+    "tracemalloc is Python-tracked allocation, not total RSS"
+  ]
+}
