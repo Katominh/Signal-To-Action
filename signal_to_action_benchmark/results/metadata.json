@@ -1,0 +1,24 @@
+{
+  "benchmark": "B01 correlation-only",
+  "created_utc": "2026-12-08T06:05:59.089886+00:00",
+  "trials_per_scenario_size": 5,
+  "batch_sizes": [
+    100,
+    500,
+    1000
+  ],
+  "scenarios": [
+    "matched",
+    "unmatched",
+    "reverse"
+  ],
+  "project_root": "/home/ubuntu/Signal-To-Action",
+  "limitations": [
+    "Synthetic records, not live attacks",
+    "No network detection latency or firewall response measured",
+    "Throughput means Suricata alerts examined per second in correlation only",
+    "tracemalloc measures Python-tracked allocations, not total process RSS",
+    "Uses actual correlate_events implementation with store_pending disabled",
+    "Run environment and background load affect timing"
+  ]
+}
