@@ -1,36 +1,49 @@
-# Signal-To-Action — B01 benchmark pilot
+# Signal-To-Action — B01 correlation benchmark
 
-This is the **first** isolated benchmark, not the entire planned attack suite. It tests the **actual `correlate_events()` function** with generated, labeled records, without sending attack traffic or changing firewall rules.
+This package targets your repository layout:
+
+```
+Signal-To-Action/
+  json_logging/
+    scan_logs.py
+    core_functions.py
+    helper_functions.py
+    native_logs.py
+  triage_alert/
+    triage.py
+    honeypot.py
+  automated_response/
+    automated_blocking.py
+  signal_to_action_benchmark/
+    benchmark.py
+```
 
 ## Run on Ubuntu
 
-1. Extract this folder into your project repository (alongside your Python package).
-2. Open a terminal in your repository's top-level directory.
-3. Run **one command**:
+Extract the ZIP **inside the Signal-To-Action root**, replacing the old benchmark folder. From the repository root:
 
 ```bash
 python3 signal_to_action_benchmark/benchmark.py --project-root . --output signal_to_action_benchmark/results
 ```
 
-The default pilot runs 5 trials for each of three scenarios (matched, unmatched, reverse-direction) at 100, 500, and 1,000 records: **45 trials total**. After confirming the pilot works, a larger run is:
+This runs a 45-trial pilot: 3 scenarios × 3 batch sizes × 5 repetitions.
+
+For a 270-trial larger run (after the pilot passes):
 
 ```bash
-python3 signal_to_action_benchmark/benchmark.py --project-root . --output signal_to_action_benchmark/results_full --runs 30 --sizes 100 500 1000 5000
+python3 signal_to_action_benchmark/benchmark.py --project-root . --output signal_to_action_benchmark/results_full --runs 30
 ```
 
-The full run performs 360 trials. It may take a while. Stop with Ctrl+C if needed. Existing results files are overwritten only inside the chosen output directory; choose a new output directory for each run you want to preserve.
+## Results
 
-## Output
+- `raw_results.csv` — one row per trial, with runtime, throughput, expected/actual matches, correctness and peak traced allocations.
+- `summary.csv` — group averages, medians, standard deviations and correctness counts.
+- `metadata.json` — workload configuration and measurement limitations.
 
-- `raw_results.csv`: one row per trial, including actual timing, throughput, memory allocation, and correctness.
-- `summary.csv`: grouped mean, median, standard deviation, minimum, maximum, and correctness counts.
-- `metadata.json`: run settings and limitations.
+Send all three results files for report analysis.
 
-## Safety and interpretation
+## Safety and validity
 
-- Does **not** modify the firewall, application logs, `offsets.txt`, or pending files. The benchmark replaces `store_pending()` with a no-op **inside its own Python process**.
-- Uses generated events, not real attacks. Do **not** present this as end-to-end detection, brute-force prevention, or OWASP compliance.
-- The throughput metric measures **Suricata alerts examined per second by correlation**, not full pipeline events/sec.
-- `tracemalloc` records Python allocation peaks, not whole-process RAM.
-- If imports fail, the project's Python package may use a different structure; share the error once so the adapter can be adjusted.
-- Benchmarking the live triage and firewall stages will be a separate experiment after this pilot.
+This is a synthetic, **offline** correlation-only benchmark. It imports your actual `json_logging/core_functions.py`, disables `store_pending` before running correlation, and does not launch traffic, alter the firewall, or write application logs. It does not measure end-to-end detection latency or live traffic accuracy. Its correctness check primarily tests match counts, not full field-level matching. `tracemalloc` reports Python-managed allocations, not overall RAM use. Run the benchmark while the system is otherwise relatively idle for comparable timing.
+
+The benchmark script supports relative imports even if `json_logging` lacks `__init__.py`; you do **not** need to modify your application.

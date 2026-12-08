@@ -5,6 +5,7 @@ No network traffic, firewall changes, or application log modifications.
 import argparse
 import csv
 import importlib
+import types
 import json
 import random
 import statistics
@@ -18,20 +19,23 @@ FIELDS = ['timestamp_utc','scenario','batch_size','trial','duration_ms','events_
 
 
 def locate(root):
-    matches = [p for p in root.rglob('core_functions.py') if '.venv' not in p.parts and 'site-packages' not in p.parts]
-    if len(matches) != 1:
-        raise RuntimeError(f'Expected exactly one core_functions.py under {root}, found {len(matches)}. Use --project-root to narrow the search.')
-    core_path = matches[0]
-    parent = core_path.parent
-    pieces = []
-    while (parent / '__init__.py').exists():
-        pieces.insert(0, parent.name)
-        parent = parent.parent
-    sys.path.insert(0, str(parent))
-    if not pieces:
-        raise RuntimeError('core_functions.py is not in a Python package (__init__.py missing). Ask for the standalone adapter.')
-    core = importlib.import_module('.'.join(pieces + ['core_functions']))
-    return core, parent
+    """Load json_logging/core_functions.py without modifying the repository."""
+    core_path = root.resolve() / "json_logging" / "core_functions.py"
+    if not core_path.is_file():
+        raise FileNotFoundError(
+            f"Cannot find {core_path}. Run from the Signal-To-Action root "
+            "or provide --project-root /path/to/Signal-To-Action"
+        )
+
+    # The in-memory package allows relative imports such as
+    # 'from .helper_functions import ...' without adding __init__.py.
+    package_name = "_sta_benchmark_json_logging"
+    package = types.ModuleType(package_name)
+    package.__path__ = [str(core_path.parent)]
+    package.__package__ = package_name
+    sys.modules[package_name] = package
+    core = importlib.import_module(f"{package_name}.core_functions")
+    return core, core_path.parent
 
 
 def synthesize(n, scenario, seed):
@@ -62,6 +66,7 @@ def run(root, out, runs, sizes, seed):
     core, _ = locate(root)
     # Disable persistence BEFORE invoking correlation: do not touch pending files.
     core.store_pending = lambda *args, **kwargs: None
+    # Use independent event lists for each trial; never call scan_logs.main().
     out.mkdir(parents=True, exist_ok=True)
     raw_path = out / 'raw_results.csv'
     rows = []
