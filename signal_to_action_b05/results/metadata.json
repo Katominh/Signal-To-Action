@@ -1,0 +1,24 @@
+{
+  "benchmark": "B05 isolated function-level integration",
+  "created_utc": "2026-12-08T06:39:16.030936+00:00",
+  "trials_per_scenario_size": 5,
+  "batch_sizes": [
+    100,
+    500,
+    1000
+  ],
+  "scenarios": [
+    "benign_only",
+    "honeypot_critical",
+    "reverse_honeypot"
+  ],
+  "limitations": [
+    "Uses actual correlate_events, triageEvent, and block_ip functions",
+    "Honeypot alert is synthetic; honeypot HTTP handler not run",
+    "Does not execute scan_logs or triage polling/file I/O loops",
+    "iptables is mocked; no real packets are blocked",
+    "Measured duration is synchronous function-chain time, not real detection-to-enforcement latency",
+    "Only priority and output counts validated; not full end-to-end alert fidelity",
+    "tracemalloc measures Python-managed allocations, not RSS"
+  ]
+}
