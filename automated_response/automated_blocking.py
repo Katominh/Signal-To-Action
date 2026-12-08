@@ -430,6 +430,39 @@ def process_unblock_requests():
         except (OSError, ValueError, KeyError, TypeError) as error:
             print(f"Unblock request error: {error}")
 
+def process_block_requests():
+    """Process dashboard block requests using Stage 3 privileges."""
+    request_dir = Path("/var/lib/signal-to-action/block_requests")
+    result_dir = Path("/var/lib/signal-to-action/block_results")
+
+    request_dir.mkdir(parents=True, exist_ok=True)
+    result_dir.mkdir(parents=True, exist_ok=True)
+
+    for request_file in request_dir.glob("*.json"):
+        try:
+            request = json.loads(request_file.read_text())
+
+            # Use the existing Stage 3 validation and blocking logic.
+            success = block_ip(
+                request["ip"],
+                request["port"],
+                request["protocol"]
+            )
+
+            result = {
+                "success": success,
+                "ip": request["ip"],
+                "port": request["port"],
+                "protocol": request["protocol"]
+            }
+
+            result_file = result_dir / request_file.name
+            result_file.write_text(json.dumps(result))
+            request_file.unlink()
+
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            print(f"Block request error: {error}")
+
 
 if __name__ == "__main__":
     makeDirectory()
@@ -445,6 +478,9 @@ if __name__ == "__main__":
     # Continuously process alerts and dashboard requests.
     while True:
         process_JSON()
+        process_block_requests()
         process_unblock_requests()
         block_time_expire()
         time.sleep(1)
+
+    
