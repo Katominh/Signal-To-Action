@@ -1,0 +1,20 @@
+{
+  "benchmark": "B03 honeypot loopback functional benchmark",
+  "source_file": "/home/ubuntu/Signal-To-Action/triage_alert/honeypot.py",
+  "trials": 5,
+  "request_counts": [
+    1,
+    4,
+    5,
+    8,
+    12
+  ],
+  "environment": "isolated subprocess, localhost only, temporary working directory",
+  "limitations": [
+    "Measures HTTP response time, not detection-to-firewall latency",
+    "Tests one source IP per trial; process restarts reset counters",
+    "Assumes relative output files honeypot_events.jsonl and correlated_events.jsonl",
+    "Does not test live Kali traffic or production firewall",
+    "Any source changes to paths/handler may require adapter changes"
+  ]
+}

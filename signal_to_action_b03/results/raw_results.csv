@@ -1,0 +1,101 @@
+trial,requests,successful_responses,recorded_requests,critical_alerts,expected_critical_alerts,threshold_correct,requests_logged,mean_response_ms,median_response_ms,max_response_ms,errors,critical_records_valid,error_detail,pass
+1,1,0,0,0,0,False,False,0,0,0,,False,"Traceback (most recent call last):
+  File ""<string>"", line 45, in <module>
+NameError: name 'statistics' is not defined
+",False
+2,1,0,0,0,0,False,False,0,0,0,,False,"Traceback (most recent call last):
+  File ""<string>"", line 45, in <module>
+NameError: name 'statistics' is not defined
+",False
+3,1,0,0,0,0,False,False,0,0,0,,False,"Traceback (most recent call last):
+  File ""<string>"", line 45, in <module>
+NameError: name 'statistics' is not defined
+",False
+4,1,0,0,0,0,False,False,0,0,0,,False,"Traceback (most recent call last):
+  File ""<string>"", line 45, in <module>
+NameError: name 'statistics' is not defined
+",False
+5,1,0,0,0,0,False,False,0,0,0,,False,"Traceback (most recent call last):
+  File ""<string>"", line 45, in <module>
+NameError: name 'statistics' is not defined
+",False
+1,4,0,0,0,0,False,False,0,0,0,,False,"Traceback (most recent call last):
+  File ""<string>"", line 45, in <module>
+NameError: name 'statistics' is not defined
+",False
+2,4,0,0,0,0,False,False,0,0,0,,False,"Traceback (most recent call last):
+  File ""<string>"", line 45, in <module>
+NameError: name 'statistics' is not defined
+",False
+3,4,0,0,0,0,False,False,0,0,0,,False,"Traceback (most recent call last):
+  File ""<string>"", line 45, in <module>
+NameError: name 'statistics' is not defined
+",False
+4,4,0,0,0,0,False,False,0,0,0,,False,"Traceback (most recent call last):
+  File ""<string>"", line 45, in <module>
+NameError: name 'statistics' is not defined
+",False
+5,4,0,0,0,0,False,False,0,0,0,,False,"Traceback (most recent call last):
+  File ""<string>"", line 45, in <module>
+NameError: name 'statistics' is not defined
+",False
+1,5,0,0,0,1,False,False,0,0,0,,False,"Traceback (most recent call last):
+  File ""<string>"", line 45, in <module>
+NameError: name 'statistics' is not defined
+",False
+2,5,0,0,0,1,False,False,0,0,0,,False,"Traceback (most recent call last):
+  File ""<string>"", line 45, in <module>
+NameError: name 'statistics' is not defined
+",False
+3,5,0,0,0,1,False,False,0,0,0,,False,"Traceback (most recent call last):
+  File ""<string>"", line 45, in <module>
+NameError: name 'statistics' is not defined
+",False
+4,5,0,0,0,1,False,False,0,0,0,,False,"Traceback (most recent call last):
+  File ""<string>"", line 45, in <module>
+NameError: name 'statistics' is not defined
+",False
+5,5,0,0,0,1,False,False,0,0,0,,False,"Traceback (most recent call last):
+  File ""<string>"", line 45, in <module>
+NameError: name 'statistics' is not defined
+",False
+1,8,0,0,0,4,False,False,0,0,0,,False,"Traceback (most recent call last):
+  File ""<string>"", line 45, in <module>
+NameError: name 'statistics' is not defined
+",False
+2,8,0,0,0,4,False,False,0,0,0,,False,"Traceback (most recent call last):
+  File ""<string>"", line 45, in <module>
+NameError: name 'statistics' is not defined
+",False
+3,8,0,0,0,4,False,False,0,0,0,,False,"Traceback (most recent call last):
+  File ""<string>"", line 45, in <module>
+NameError: name 'statistics' is not defined
+",False
+4,8,0,0,0,4,False,False,0,0,0,,False,"Traceback (most recent call last):
+  File ""<string>"", line 45, in <module>
+NameError: name 'statistics' is not defined
+",False
+5,8,0,0,0,4,False,False,0,0,0,,False,"Traceback (most recent call last):
+  File ""<string>"", line 45, in <module>
+NameError: name 'statistics' is not defined
+",False
+1,12,0,0,0,8,False,False,0,0,0,,False,"Traceback (most recent call last):
+  File ""<string>"", line 45, in <module>
+NameError: name 'statistics' is not defined
+",False
+2,12,0,0,0,8,False,False,0,0,0,,False,"Traceback (most recent call last):
+  File ""<string>"", line 45, in <module>
+NameError: name 'statistics' is not defined
+",False
+3,12,0,0,0,8,False,False,0,0,0,,False,"Traceback (most recent call last):
+  File ""<string>"", line 45, in <module>
+NameError: name 'statistics' is not defined
+",False
+4,12,0,0,0,8,False,False,0,0,0,,False,"Traceback (most recent call last):
+  File ""<string>"", line 45, in <module>
+NameError: name 'statistics' is not defined
+",False
+5,12,0,0,0,8,False,False,0,0,0,,False,"Traceback (most recent call last):
+  File ""<string>"", line 45, in <module>
+NameError: name 'statistics' is not defined
+",False
