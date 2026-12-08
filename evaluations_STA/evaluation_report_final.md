@@ -2,13 +2,13 @@
 
 **Evaluation date:** 8 December 2026  
 **Environment:** Isolated VMware NAT lab, Ubuntu IDS VM and Kali test VM  
-**Evidence:** E01 synthetic component tests; E02 synthetic reliability/scaling; E03 live honeypot/firewall verification; E04/E05 bounded localhost workload and pipeline observation.
+**Evidence:** E01–E02 offline benchmarks; E03–E06 live enforcement, workload, and timing observations; E07–E09 triage interruption and recovery; E10 controlled log rotation tests.
 
 ## Executive summary
 
 Signal-To-Action **demonstrated live automated blocking** in the lab: the Kali client accessed the honeypot successfully before the test, a DROP rule for Kali TCP/8080 was subsequently present, and a later connection timed out (curl HTTP 000). This is evidence of enforcement for the tested traffic, **not** a measured detection-to-block latency or generalized detection accuracy.
 
-The 75-request localhost workload returned **75/75 HTTP successes** and **75 matching records in each of four pipeline files**. Matching is heuristic (source port), the files contained concurrent background events, and the result does not establish zero loss for all network traffic. Offline tests revealed a **log rotation failure**, a growing cost for full-history firewall scans, **four triage expectation disagreements**, and **18 correlation pairing test failures whose interpretation remains uncertain**.
+The 75-request localhost workload returned **75/75 HTTP successes** and **75 matching records in each of four pipeline files**. Matching is heuristic (source port), the files contained concurrent background events, and the result does not establish zero loss for all network traffic. Offline tests revealed a **log rotation failure**, subsequently reproduced in E10 for both JSON and text readers; a growing cost for full-history firewall scans; **four triage expectation disagreements**; and **18 correlation pairing test failures whose interpretation remains uncertain**. E07–E09 demonstrated replay of all 13 interrupted-period events after triage restart.
 
 ## E01 — Synthetic correlation and triage
 
@@ -63,6 +63,41 @@ The 75-request localhost workload returned **75/75 HTTP successes** and **75 mat
 
 These are two RSS snapshots, **not peak memory usage**, and cannot characterize sustained CPU or memory requirements.
 
+## E06 — Alert-to-block timing observation
+
+- Pre-block connectivity from Kali was confirmed (HTTP 200).
+- A firewall monitor observed the TCP/8080 DROP rule at `2026-12-08T08:02:26.625831+00:00`; three Kali honeypot critical events were recorded with timestamps of `2026-12-08T08:02:26Z`.
+- **Interpretation:** the alert timestamps and firewall observation fell within the same recorded UTC second. The critical-event timestamps have only second resolution; this was one trial and **does not establish exact alert-to-block latency or a latency percentile**.
+- The approximately 14.98 seconds elapsed since monitor startup includes operator delay and **must not be interpreted as response latency**.
+
+## E07–E09 — Interruption and backlog recovery
+
+| Observation | Correlated records | Triaged records |
+|---|---:|---:|
+| Before triage stop | 61,335 | 66,965 |
+| During interruption | 61,348 | 66,965 |
+| After restart | 61,352 | 66,984 |
+
+- **E07:** While triage was stopped, correlated output increased by 13 records and triaged output did not increase. After restarting triage, its output increased by 19 records. **PASS for stop/resume behavior; replay initially unproven.**
+- **E08:** All 13 interrupted-period correlated events had matching identities somewhere in the triage output (13/13). This check alone could not establish when they were triaged.
+- **E09:** The refined check found **0 matching events in the pre-restart triage segment** and **13 matching events in the 19 records added after restart**. **PASS: backlog replay demonstrated for all 13 tested events.**
+- **Scope:** one short interruption, 13 events, composite-key matching; not evidence of lossless recovery for long outages, log rotation, or large backlogs.
+
+![Restart recovery: interrupted events versus post-restart matches](restart_recovery.png)
+
+## E10 — Controlled JSON/text log-rotation verification
+
+| Test | Result | Observed behavior |
+|---|---|---|
+| JSON normal append | PASS | New record `[2]` read correctly |
+| JSON truncation | PASS | New record `[3]` read after offset reset |
+| JSON rotation, larger replacement | **FAIL** | Expected `[4, 5, 6]`; observed `[5, 6]` |
+| Text rotation, larger replacement | **FAIL** | Expected `new-entry-one`, `new-entry-two`; observed `one`, `new-entry-two` |
+
+**Confirmed defect:** `read_new_json()` and `read_new_txt()` compare saved offsets with file size, but do not track file identity. When a log is replaced with a larger file, the old offset can point into the replacement file, skipping complete records or returning a partial line. E10 used temporary files and did not modify production logs. This corroborates E02's earlier rotation failure. E10's result is **2 passed, 2 failed**, not an overall accuracy score.
+
+![Log reader reliability: controlled E10 test outcomes](log_reader_reliability.png)
+
 ## Verified capabilities and boundaries
 
 | Capability / claim | Evidence-based conclusion |
@@ -71,16 +106,18 @@ These are two RSS snapshots, **not peak memory usage**, and cannot characterize 
 | Events flow into correlation/triage/critical files | **Observed** for 75 source-port-matched localhost requests; matching limitations apply |
 | Firewall automatically blocks a test source | **Verified** in one live Kali-to-Ubuntu scenario (E03) |
 | Handles incomplete lines, truncation, append | **Passed** isolated E02 scenarios |
-| Correctly handles larger replacement file after rotation | **Failed** isolated E02 scenario |
+| Correctly handles larger replacement file after rotation | **Confirmed FAIL** in E02 and E10, for both JSON and text readers |
+| Recovers triage backlog after short restart | **Verified** for 13/13 matched interrupted-period events in E09 |
+| Alert and block observed in same UTC second | **Observed** once in E06; exact response latency unknown |
 | Correlation pairs forward/reverse traffic correctly | **Unresolved**: E01 benchmark pairing expectations failed; schema/test-harness validation needed |
 | Triage aligns with all independent severity expectations | **No**: 4/6 E01 scenarios disagreed |
-| End-to-end detection-to-block latency | **Not measured** |
-| Maximum sustained throughput / loss rate under saturation | **Not measured** |
-| Real-world threat precision, recall, false positive rate | **Not measured**; no labeled representative traffic corpus |
+| End-to-end detection-to-block latency | **E06:** Block observed in the same recorded second as the alert; exact latency unknown |
+| Maximum sustained throughput / loss rate under saturation | **E04–E05:** 75/75 HTTP requests successful; peak observed rate 19.54 req/s; saturation not tested |
+| Real-world threat precision, recall, false positive rate | **E03:** Controlled threat detected and blocked; real-world accuracy not evaluated |
 
 ## Limitations and prioritized improvements
 
-1. **Log rotation:** track file identity/inode in addition to byte offset; test replacement files larger and smaller than the prior offset.
+1. **Log rotation (confirmed defect, highest priority):** track file identity/inode in addition to byte offset; test replacement files larger and smaller than the prior offset.
 2. **Correlation:** inspect actual emitted schema and validate benchmark matching before drawing conclusions about pairing correctness.
 3. **Triage:** document intended scoring/priority thresholds and review the four expectation disagreements, especially repeated benign traffic.
 4. **Firewall scan scaling:** avoid re-reading all historical critical events each polling cycle; track offsets or process incremental additions with robust rotation handling.
@@ -89,7 +126,7 @@ These are two RSS snapshots, **not peak memory usage**, and cannot characterize 
 
 ## Presentation-ready conclusion
 
-> In our isolated lab, Signal-To-Action successfully logged and propagated a bounded set of honeypot requests and demonstrated automated firewall blocking against a test VM. The component benchmarks showed fast isolated processing but also revealed a reproducible log-rotation weakness and discrepancies in triage expectations. Correlation pairing test failures require validation of the benchmark schema before they can be attributed to the system. We did not measure maximum sustainable throughput, real-world detection accuracy, or end-to-end response latency. These are clear priorities for future development.
+> In our isolated lab, Signal-To-Action successfully logged and propagated a bounded set of honeypot requests, demonstrated automated firewall blocking against a test VM, and replayed all 13 observed backlog events after a short triage restart. The component benchmarks showed fast isolated processing, but E10 confirmed log-rotation data loss in both JSON and text readers, alongside discrepancies in triage expectations. Correlation pairing test failures require validation of the benchmark schema before they can be attributed to the system. The highest observed bounded request rate was 19.54 req/s, and the block appeared within the same recorded second as its alert; saturation limits, real-world detection accuracy, and exact end-to-end response latency remain unknown. These are clear priorities for future development.
 
 ## Evidence provenance
 
@@ -97,5 +134,7 @@ These are two RSS snapshots, **not peak memory usage**, and cannot characterize 
 - `summary(1).json`, `raw_results(6).csv`: E02 offline synthetic results.
 - E03: terminal outputs shared during live Kali/Ubuntu verification (pre-block HTTP 200, iptables rule, blocklist entry, post-block curl timeout).
 - `summary(2).json`, `requests.csv`, `observed_events.json`: E04/E05 live localhost observation.
+- E06–E09: terminal timestamps, file-count snapshots, and identity matching outputs supplied during the live tests.
+- E10: user-supplied code for `json_logging/helper_functions.py` and four temporary-file test outputs (2 PASS, 2 FAIL).
 
 **No test was rerun to produce this report.** All reported values come from supplied outputs, with interpretation and uncertainty identified explicitly.
