@@ -4,7 +4,7 @@ import argparse, ast, csv, json, os, statistics, subprocess, sys, tempfile, text
 from pathlib import Path
 
 CHILD = r'''
-import importlib.util, json, os, sys, threading, time, urllib.request, http.server
+import importlib.util, json, os, sys, threading, time, urllib.request, http.server, statistics
 from pathlib import Path
 source = Path(sys.argv[1]); requests_n = int(sys.argv[2]); trial = int(sys.argv[3]); output = Path(sys.argv[4])
 spec = importlib.util.spec_from_file_location('sta_honeypot_b03', source)

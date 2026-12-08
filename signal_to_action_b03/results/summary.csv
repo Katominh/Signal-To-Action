@@ -1,6 +1,0 @@
-requests_per_trial,trials,passed,mean_response_ms,mean_critical_alerts,expected_alerts
-1,5,0,0,0,0
-4,5,0,0,0,0
-5,5,0,0,0,1
-8,5,0,0,0,4
-12,5,0,0,0,8
